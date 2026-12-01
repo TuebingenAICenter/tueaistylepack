@@ -1,0 +1,5 @@
+# The repository stores *.svg in Git LFS. The logos and patterns of the theme
+# are small text files that Typst reads directly. As in the Slidev theme, they
+# are kept in plain Git, where they can be diffed and are present in checkouts
+# without LFS.
+*.svg !filter !diff !merge !text
