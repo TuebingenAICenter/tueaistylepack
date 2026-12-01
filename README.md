@@ -76,10 +76,10 @@ The theme uses the [Roboto](https://fonts.google.com/specimen/Roboto) and [+Jaka
 
 ## Typst
 
-In addition to latex, this repository also containes a thesis template in typst. 
-With typst installed, simply run 
-```$typst watch thesis-template/thesis_typ.typ --root .. --font-path thesis-template/tuebingen_cs_thesis_typ/fonts
-``` to compile the template
+In addition to latex, this repository also contains a thesis template in typst. 
+With typst installed, run \
+``` $typst watch thesis-template/thesis_typ.typ --root .. --font-path thesis-template/tuebingen_cs_thesis_typ/fonts``` \
+to compile the template.
 
 
 ## Contributors
