@@ -9,6 +9,7 @@
 #show: thesis_template.with(
   _degree: "master",
   _language: "english",
+  _theme: "uni",
   _thesistitle: "Deep Learning on Manifolds",
   _thesisauthor: "Gabriele Musterfrau",
   _studentid: "1234567",
@@ -73,7 +74,7 @@ You can also/additionally use the color scheme of the University of Tübingen. I
   - #text("TUbeige", fill: TUbeige)
   - #text("TUorange", fill: TUorange)
   - #text("TUbrown", fill: TUbrown)
-
+You can select the color scheme by setting ``` _theme: "AI" / "Uni"```
 == Tables
 
 Here is an example table.

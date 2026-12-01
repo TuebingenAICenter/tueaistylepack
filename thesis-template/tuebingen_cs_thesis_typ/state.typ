@@ -1,6 +1,7 @@
 
 #let degree = state("degree", "")
 #let language = state("language", "")
+#let theme = state("theme", "")
 #let thesistitle = state("thesistitle", "")
 #let thesisauthor = state("thesisauthor", "")
 #let studentid = state("studentid", "")

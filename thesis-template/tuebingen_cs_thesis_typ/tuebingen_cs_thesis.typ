@@ -7,6 +7,7 @@
 #let thesis_template(
   _degree: "master",
   _language: "english",
+  _theme: "AI",
   _thesistitle: none,
   _thesisauthor: none,
   _studentid: none,
@@ -23,6 +24,7 @@
 ) = {
   degree.update(_degree)
   language.update(_language)
+  theme.update(_theme)
   thesistitle.update(_thesistitle)
   thesisauthor.update(_thesisauthor)
   studentid.update(_studentid)
@@ -43,27 +45,33 @@
 
   // itemization
   set list(
-    marker: (
-      [#tueitem(color: TueAIaccent)],
-      [#tueitem(color: TueAIlightblue)],
-      [#tueitem(color: TueAIoceanblue)],
-    ),
+    marker: level => context {
+      let colors = if theme.get() == "AI" {
+        (TueAIaccent, TueAIlightblue, TueAIoceanblue)
+      } else {
+        (TUred, TUlightblue, TUblue)
+      }
+      let color = colors.at(level - 1, default: colors.last())
+      [#tueitem(color: color)]
+    },
     indent: 1.5em,
     body-indent: 0.8em,
   )
 
   // links
-  show link: it => underline(text(fill: TueAIlightblue, it))
-  // could also color citations like latex, but this highlights the parenthesis around it too
-  // show cite: it => underline(text(fill: TueAIlightblue, it))
+  show link: it => context {
+    let link_color = if theme.get() == "AI" { TueAIlightblue } else { TUlightblue }
+    underline(text(fill: link_color, it))
+  }
 
   set text(
     font: "CMU Serif"
   )
   set heading(numbering: "1.1")
 
-  show heading.where(level: 1): it => {
-    set text(font: "CMU Sans Serif", weight: "bold", size: 22pt, fill: TueAIdarkblue)
+  show heading.where(level: 1): it => context {
+    let heading_color = if theme.get() == "AI" { TueAIdarkblue } else { TUred }
+    set text(font: "CMU Sans Serif", weight: "bold", size: 22pt, fill: heading_color)
     v(4em)
     if it.numbering != none [
       Chapter #counter(heading).display(it.numbering)
@@ -75,8 +83,9 @@
   }
 
   // Section = heading level 2 (run-in style, number + space + title)
-  show heading.where(level: 2): it => {
-    set text(font: "CMU Sans Serif", weight: "bold", size: 16pt, fill: TueAIdarkblue)
+  show heading.where(level: 2): it => context {
+    let heading_color = if theme.get() == "AI" { TueAIdarkblue } else { TUred }
+    set text(font: "CMU Sans Serif", weight: "bold", size: 16pt, fill: heading_color)
     v(0.4em)
     if it.numbering != none [
       #counter(heading).display(it.numbering) #h(1em)
@@ -85,9 +94,10 @@
   }
 
   // Subsection = heading level 3
-  show heading.where(level: 3): it => {
+  show heading.where(level: 3): it => context {
+    let heading_color = if theme.get() == "AI" { TueAIdarkblue } else { TUdarkblue }
     v(0.4em)
-    set text(font: "CMU Sans Serif", weight: "bold", size: 12pt, fill: TueAIdarkblue)
+    set text(font: "CMU Sans Serif", weight: "bold", size: 12pt, fill: heading_color)
     if it.numbering != none [
       #counter(heading).display(it.numbering) #h(1em)
     ]
@@ -113,7 +123,8 @@
       if chapter-start-pages.contains(pg) or pg < 3 {
         none
       } else {
-        set text(font: "CMU Sans Serif", fill: TueAIdarkblue, size: 9pt)
+        let header_color = if theme.get() == "AI" { TueAIdarkblue } else { TUred }
+        set text(font: "CMU Sans Serif", fill: header_color, size: 9pt)
         grid(
           columns: (1fr, 1fr),
           align(left)[
@@ -168,35 +179,34 @@
 
 #let makeTueAIfrontmatter() = context {
   align(center)[
-    #v(5cm)
-    #text(fill: TueAIdarkblue, weight: "bold", size: 2.6em)[#thesistitle.get()]
+    #text(fill: if theme.get() == "AI" { TueAIdarkblue } else { TUred }, weight: "bold", size: 2.6em)[#thesistitle.get()]
     #v(1cm)
-    #text(fill: TueAIdark, size: 1.5em)[#_thesis_label() in #degreecourse.get()]
+    #text(fill: if theme.get() == "AI" { TueAIdark } else { TUdark }, size: 1.5em)[#_thesis_label() in #degreecourse.get()]
     #v(2cm)
-    #text(fill: TueAIaccent, size: 1.5em)[#thesisauthor.get()]
+    #text(fill: if theme.get() == "AI" { TueAIaccent } else { TUdarkblue }, size: 1.5em)[#thesisauthor.get()]
     #v(1fr)
     #image("assets/TUEAI_Logo_stacked-URL-maxi_RGB.pdf", width: 30%)
     #v(1fr)
-    #text(fill: TueAIdark, size: 1.2em)[University of Tübingen]
+    #text(fill: if theme.get() == "AI" { TueAIdark } else { TUdark }, size: 1.2em)[University of Tübingen]
     #v(1cm)
-    #text(fill: TueAIdark)[#submissiondate.get().display("[day].[month].[year]")]
+    #text(fill: if theme.get() == "AI" { TueAIdark } else { TUdark })[#submissiondate.get().display("[day].[month].[year]")]
   ]
 
   pagebreak()
-  [#text(thesisauthor.get(), TueAIaccent, weight: "bold")]
+  [#text(thesisauthor.get(), if theme.get() == "AI" { TueAIaccent } else { TUred }, weight: "bold")]
   [\ ]
-  [#text(thesistitle.get(), TueAIdarkblue, weight: "bold")]
+  [#text(thesistitle.get(), if theme.get() == "AI" { TueAIdarkblue } else { TUdarkblue }, weight: "bold")]
   [\ ]
-  [#text([#_thesis_label()], TueAIdark)]
+  [#text([#_thesis_label()], if theme.get() == "AI" { TueAIdark } else { TUdark })]
   [\ ]
-  [#text([University of Tübingen], TueAIdark)]
+  [#text([University of Tübingen], if theme.get() == "AI" { TueAIdark } else { TUdark })]
   [\ ]
-  [#text([Tübingen AI Center], TueAIdark)]
+  [#text([Tübingen AI Center], if theme.get() == "AI" { TueAIdark } else { TUdark })]
 
   v(1fr)
   let styled-table(..rows) = {
-    show grid.cell.where(x: 0): set text(TueAIdarkblue)
-    show grid.cell.where(x: 1): set text(TueAIaccent)
+    show grid.cell.where(x: 0): set text(if theme.get() == "AI" { TueAIdarkblue } else { TUdarkblue })
+    show grid.cell.where(x: 1): set text(if theme.get() == "AI" { TueAIaccent } else { TUred })
     grid(
       columns: (auto, 1fr),
       gutter: 0.6em,
@@ -239,11 +249,11 @@
 
   declarationofai()
 
-  align(center)[#text([Abstract], weight: "bold", fill: TUdark, 14pt)]
+  align(center)[#text([Abstract], weight: "bold", fill: if theme.get() == "AI" { TueAIaccent } else { TUred }, 14pt)]
   abstractenglish.get()
 
   v(1fr)
-  align(center)[#text([Zusammenfassung], weight: "bold", fill: TUdark, 14pt)]
+  align(center)[#text([Zusammenfassung], weight: "bold", fill: if theme.get() == "AI" { TueAIaccent } else { TUred }, 14pt)]
   abstractgerman.get()
   v(1fr)
 
@@ -260,6 +270,6 @@
     pagebreak()
   }
 
-  text(TueAIaccent, outline())
+  text(if theme.get() == "AI" { TueAIaccent } else { TUred }, outline())
   pagebreak()
 }
