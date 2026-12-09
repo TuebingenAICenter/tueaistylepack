@@ -54,10 +54,10 @@ deck accessibility-ua-1 tests/accessibility.typ --pdf-standard ua-1 "$@"
 # The setup script, with a throwaway package directory, and a talk started
 # from the template the way the README describes.
 sandbox=$(mktemp -d)
+trap 'rm -rf "$sandbox"' EXIT
 check setup sh -c 'sh setup.sh --package-dir "$1/packages" >/dev/null' sh "$sandbox"
 check init sh -c 'typst init --package-path "$1/packages" @local/touying-tueai "$1/talk" >/dev/null 2>&1' sh "$sandbox"
 run template compile --package-path "$sandbox/packages" "$sandbox/talk/main.typ" tests/out/template.pdf "$@"
-rm -rf "$sandbox"
 
 # Speaker notes in the format of pdfpc.
 if typst eval --root . --in tests/notes.typ 'query(<pdfpc-file>).first().value' "$@" \

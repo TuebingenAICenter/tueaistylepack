@@ -49,7 +49,8 @@ typst init @local/touying-tueai my-talk
 cd my-talk && typst watch main.typ
 ```
 
-`typst init` copies the starter from [`template`](template), which begins
+`typst init` copies the starter from [`template`](template). A deck begins
+like this:
 
 ```typst
 #import "@preview/touying:0.8.0": *
@@ -81,8 +82,8 @@ support, such as VS Code with Tinymist, find the package and the fonts in the
 same way. Update the theme with `git pull`; run the script again only after
 moving the repository. `sh setup.sh --uninstall` removes the link.
 
-Git LFS is only needed for the example PDF and its figures; the theme and
-its logos are in plain Git.
+Git LFS is needed for the example, its figures, the test decks and the
+images of this README; the theme itself and its logos are in plain Git.
 
 ### Without the setup script
 
@@ -138,10 +139,13 @@ back to its default font.
 
 ## Using the theme
 
-The theme follows the conventions of the themes that come with Touying. A
-deck written for one of them works after changing the `#show:` line, and
-everything in the [Touying documentation](https://touying-typ.github.io)
-applies.
+The theme follows the conventions of the themes that come with Touying, so
+that a deck written for one of them needs little more than a new `#show:`
+line, and the [Touying documentation](https://touying-typ.github.io)
+applies. One thing differs on purpose: the page is 160 mm by 90 mm with
+10 pt text, as in beamer, not Touying's larger default page. Sizes in `em`,
+`%` and `fr` carry over; absolute sizes from other decks, such as
+`text(size: 24pt)`, come out about twice as large here.
 
 - **Slides.** `slide`, `title-slide`, `new-section-slide`, `focus-slide`,
   `outline-slide` and `empty-slide`, with the usual `config`, `repeat`,
@@ -150,21 +154,32 @@ applies.
   and `config-common(slide-level: ..)` is respected.
 - **Theme options.** `aspect-ratio`, `align`, `header`, `header-right`,
   `footer` and `footer-right`, for example
-  `footer-right: context utils.slide-counter.display() + " / " + utils.last-slide-number`.
+  `footer-right: context utils.slide-counter.display() + " / " + utils.last-slide-number`;
+  the page tab grows with its text. `header` and `header-right` can be
+  functions of `self` and see the current subslide.
 - **Metadata.** `config-info` as usual. `logo` replaces the logo in the top
-  right corner of the title slide, `extra` adds a line below the date, and
-  `short-author` is an addition for the footline.
+  right corner of the title slide, and `short-author` is an addition for the
+  footline. `title-slide(extra: ..)` adds a line below the date. The title
+  slide and focus slides are not counted.
+- **Outline.** `outline-slide(level: .., ..)` passes its further arguments
+  to Typst's `outline`.
 - **Configuration.** `config-page`, `config-common`, `config-store` and
   `config-colors` apply to the whole deck or, through `config:`, to one
   slide. `config-colors(primary: .., secondary: .., tertiary: ..)` recolours
-  alerts, links, list markers, the title bar and the footline; blocks and
-  ribbons keep the colours of the AI Center.
+  alerts, links, list markers and numbers, headings, the title bar and the
+  footline; the fills of blocks, ribbons and code blocks stay the colours of
+  the AI Center.
 - **Layout.** The title bar is a page header whose height follows the title:
   it grows with long titles and subtitles, repeats when a slide runs over to
   a second page, and `setting`, `#place(top)` and fractional lengths such as
   `#v(1fr)` or `utils.fit-to-height(1fr)` only ever see the area below it.
+  Blocks and code blocks break across pages like any Typst block.
 - **Text.** `*strong*` is alert; heading numbering shows in the title bar and
-  on section slides.
+  on section slides. Line spacing comes from the height of the text lines
+  (`top-edge` and `bottom-edge` of `text`), with a paragraph leading of zero,
+  so `set par(leading: ..)` adds to it instead of replacing it. Nested
+  enumerations are numbered "1.1" through `enum(full: true)`; set
+  `full: false` along with a numbering pattern of your own.
 - **Output.** Handouts (`config-common(handout: true)`), speaker notes on a
   second screen, the pdfpc export and the article export work as in other
   themes.
@@ -292,7 +307,10 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
 - **Code.** Code is highlighted by Typst's syntax definitions with the colours
   of the beamer theme. The words that beamer's listings style emphasises
   individually (`grad`, `vmap`, `cholesky`, ...) are not treated specially.
-- **Aspect ratios** other than 16:9 and 4:3 use beamer's page sizes.
+- **Slide numbers.** The title slide is not counted, as in other Touying
+  themes; beamer counts it, so all numbers are one lower here.
+- **Ribbons** reach the edges of the page from the body of a slide. Inside a
+  column they extend past the column instead.
 
 ## Files
 
@@ -307,7 +325,10 @@ typst-touying-theme/
 ├── setup.sh         links the theme as a local package
 ├── template/        starter for `typst init`
 ├── tests/           decks for edge cases; `sh tests/run.sh` compiles them all
-└── typst.toml       package manifest
+├── typst.toml       package manifest
+├── thumbnail.png    preview of the starter, for the manifest
+├── CHANGELOG.md
+└── README.md
 ```
 
 ## License

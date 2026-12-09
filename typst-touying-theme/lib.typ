@@ -91,13 +91,16 @@
   box(width: _list-indent - _label-sep, align(right, text(fill: fill, label)))
 }
 
-// Figure captions: supplement and number in a colour, then the text.
+// Figure captions: supplement and number in a colour, then the text. A
+// figure without numbering has no label, as in plain Typst.
 #let _caption(fill) = it => {
-  text(fill: fill, {
-    it.supplement
-    if it.numbering != none [~#context it.counter.display(it.numbering)]
-    it.separator
-  })
+  if it.numbering != none {
+    text(fill: fill, {
+      if it.supplement != none [#it.supplement~]
+      context it.counter.display(it.numbering)
+      it.separator
+    })
+  }
   it.body
 }
 
@@ -150,17 +153,20 @@
   set align(left)
   block(width: 100%, height: _bottom-margin, {
     place(bottom + left, dx: _bar-sep, dy: -_foot-rise, utils.call-or-display(self, self.store.footer))
-    place(bottom + right, dx: -2.5mm, pdf.artifact(polygon(
-      fill: if dark { self.colors.primary } else { self.colors.tertiary },
-      (0mm, 3.75mm),
-      (0mm, 0.75mm),
-      (2.5mm, 0mm),
-      (2.5mm, 3.75mm),
-    )))
-    place(bottom + right, dx: -_bar-sep + 0.25pt, dy: -_foot-rise, text(
-      fill: self.colors.neutral-lightest,
-      utils.call-or-display(self, self.store.footer-right),
-    ))
+    // The tab is 2.5 mm wide for a slide number and grows to the left for
+    // longer text, such as "3 / 12".
+    context {
+      let number = text(fill: self.colors.neutral-lightest, utils.call-or-display(self, self.store.footer-right))
+      let width = calc.max(2.5mm, std.measure(number).width + 3.2pt)
+      place(bottom + right, dx: -2.5mm, pdf.artifact(polygon(
+        fill: if dark { self.colors.primary } else { self.colors.tertiary },
+        (0mm, 3.75mm),
+        (0mm, 0.75mm),
+        (width, 0mm),
+        (width, 3.75mm),
+      )))
+      place(bottom + right, dx: -_bar-sep + 0.25pt, dy: -_foot-rise, number)
+    }
   })
 }
 
@@ -181,6 +187,7 @@
   let (light, dark) = (self.colors.neutral-lightest, self.colors.neutral-darkest)
   set text(fill: light)
   set enum(numbering: _enum-numbering(light))
+  show heading: set text(fill: light)
   show figure.caption: _caption(light)
   show <tueai-ribbon>: set block(fill: light)
   show <tueai-ribbon>: set text(fill: dark)
@@ -216,26 +223,47 @@
     // The slide's own configuration comes first, so that `config-store` and
     // `config-colors` given for one slide reach the header and the footline.
     let self = utils.merge-dicts(self, config)
-    let title = if title != auto {
+    // The current heading is looked up here, once. Content that looks it up
+    // by itself cannot be measured: it would find the heading of another
+    // slide.
+    let current = utils.current-heading(depth: self.slide-level)
+    let has-title = if title == auto { current != none } else { title != none }
+    assert(has-title or subtitle == none, message: "a slide with a subtitle needs a title")
+    let title-of(self) = if title != auto {
       title
-    } else if utils.current-heading(depth: self.slide-level) != none {
+    } else if self.store.header != auto {
       utils.call-or-display(self, self.store.header)
+    } else {
+      if current.numbering != none {
+        numbering(current.numbering, ..counter(heading).at(current.location()))
+        h(0.3em)
+      }
+      current.body
     }
-    let mark = if self.store.header-right == auto { _symbol(dark) } else {
-      utils.call-or-display(self, self.store.header-right)
-    }
-    let header = if title != none {
-      _title-bar(self, title, subtitle, dark, mark)
-    } else if dark {
-      place(top + right, dx: -_bar-sep, dy: _symbol-top, mark)
+    // Touying calls the header for every subslide, with that subslide's `self`.
+    let header(self) = {
+      let mark = if self.store.header-right == auto { _symbol(dark) } else {
+        utils.call-or-display(self, self.store.header-right)
+      }
+      if has-title {
+        _title-bar(self, title-of(self), subtitle, dark, mark)
+      } else if dark {
+        place(top + right, dx: -_bar-sep, dy: _symbol-top, mark)
+      }
     }
     let (width, _) = utils.get-page-dimensions(self)
-    let skip = if title == none { _top-skip } else { _body-skip }
+    let skip = if has-title { _body-skip } else { _top-skip }
+    let top = skip + if has-title { std.measure(width: width, header(self + (subslide: 1))).height } else { 0pt }
+    // A margin may have been given as one length for all sides.
+    let margin(page) = {
+      let margin = page.at("margin", default: (:))
+      if type(margin) == dictionary { margin } else { (x: margin, bottom: margin) }
+    }
+    let margin = margin(self.page) + (top: top) + margin(page)
     let self = utils.merge-dicts(
       self,
       config-page(
         fill: if dark { self.colors.neutral-darkest } else { self.colors.neutral-lightest },
-        margin: (top: skip + if title == none { 0pt } else { measure(width: width, header).height }),
         header: header,
         header-ascent: skip,
         footer: if footline { self => _footline(self, dark) },
@@ -244,6 +272,7 @@
       config-page(..page),
       config,
     )
+    self.page.margin = margin
     let align = if align == auto { self.store.align } else { align }
     touying-slide(
       self: self,
@@ -347,6 +376,7 @@
 /// - align (alignment, auto): Alignment of the body.
 /// - background (content, none): Content behind the slide, such as
 ///   `background-pattern`.
+/// - config, repeat, setting, composer, bodies: As for `slide`.
 #let empty-slide(
   align: auto,
   background: none,
@@ -369,9 +399,9 @@
   bodies,
 ))
 
-/// The title slide. It shows the title, subtitle, author, institution, date
-/// and `extra` given with `config-info`. Named arguments override these for
-/// this slide.
+/// The title slide. It shows the title, subtitle, author, institution and
+/// date given with `config-info`. Named arguments override these for this
+/// slide.
 ///
 /// ```typst
 /// #show: tueai-theme.with(config-info(title: [A talk], author: [A. Author]))
@@ -381,6 +411,10 @@
 /// - top-logo (content, auto, none): Logo in the top right corner. With `auto`
 ///   it is the `logo` given to `config-info`, or else the AI Center logo.
 /// - bottom-logo (content, none): Logo in the bottom right corner.
+/// - extra (content, none): A further line below the date.
+/// - config (dictionary): Touying configuration for this slide.
+/// - args (arguments): Fields of `config-info` to override, such as
+///   `title: [..]` or `author: [..]`.
 #let title-slide(
   top-logo: auto,
   bottom-logo: image(
@@ -388,6 +422,7 @@
     width: 8cm,
     alt: "University of Tübingen, in cooperation with the Max Planck Institute for Intelligent Systems",
   ),
+  extra: none,
   config: (:),
   ..args,
 ) = touying-slide-wrapper(self => {
@@ -434,7 +469,8 @@
       })
       place(bottom + right, dx: -3mm - node-sep, dy: -3mm - node-sep, bottom-logo)
     },
-    config: config,
+    // As in other Touying themes, the title slide is not counted.
+    config: utils.merge-dicts(config-common(freeze-slide-counter: true), config),
     setting: body => {
       set par(leading: 0pt, spacing: 0pt)
       body
@@ -470,8 +506,8 @@
         if info.date != none {
           entry("normalsize", 8, fill: colors.tertiary, utils.display-info-date(self))
         }
-        if type(info.at("extra", default: none)) in (content, str) {
-          entry("scriptsize", 4, info.extra)
+        if extra != none {
+          entry("scriptsize", 4, extra)
         }
       },
     ),
@@ -515,8 +551,9 @@
 /// A slide with the table of contents.
 ///
 /// - title (content): Title of the slide.
-/// - level (int, auto): Deepest heading level to list; `auto` lists all.
-/// - args (arguments): Further arguments for `outline`.
+/// - level (int, auto): Deepest heading level to list; `auto` lists the
+///   headings that make slides, down to the slide level.
+/// - args (arguments): Further arguments for Typst's `outline`.
 #let outline-slide(config: (:), title: utils.i18n-outline-title, level: auto, ..args) = touying-slide-wrapper(self => _slide(
   self,
   title: title,
@@ -529,7 +566,7 @@
       components.adaptive-columns(outline(
         title: none,
         indent: 1em,
-        ..if level != auto { (depth: level) },
+        depth: if level == auto { self.slide-level } else { level },
         ..args,
       ))
     },
@@ -582,6 +619,7 @@
 /// - caption (content, none): Label on the image, for instance the name of
 ///   the person shown.
 #let side-image(body, side: left, fade: true, height: 86%, caption: none) = context {
+  assert(type(height) == ratio, message: "the height of a side image is a ratio of the slide height, such as 86%")
   let fill = if page.fill in (auto, none) { white } else { page.fill }
   // The background of a page is as large as one slide, also when speaker
   // notes are shown next to it.
@@ -591,7 +629,7 @@
       body
     }
     place(bottom + side, dx: if side == left { -1mm } else { 1mm }, box(
-      width: measure(picture).width,
+      width: std.measure(picture).width,
       {
         picture
         if fade {
@@ -619,7 +657,6 @@
 // A box with a coloured title line, the base of all block environments.
 #let _titled-block(title, color, tint, body) = block(
   width: 100%,
-  breakable: false,
   spacing: 10 * _pt,
   // As in beamer, the box is wider than the text by its padding.
   pad(x: -4 * _pt, {
@@ -629,21 +666,18 @@
         fill: color,
         inset: (x: 4 * _pt, top: 3.05pt, bottom: 0.45pt),
         spacing: 0pt,
+        sticky: true,
         text(fill: white, title),
       )
     }
-    block(
-      width: 100%,
-      fill: color.lighten(100% - tint),
-      inset: (x: 4 * _pt, top: 3.1pt, bottom: 2.45pt),
-      spacing: 0pt,
-      {
-        // Block bodies are light on every slide, so their text stays dark.
-        set text(fill: tueai.dark)
-        set enum(numbering: _enum-numbering(tueai.accent))
-        body
-      },
-    )
+    // The label keeps the text dark on dark slides, see `_init`.
+    [#block(
+        width: 100%,
+        fill: color.lighten(100% - tint),
+        inset: (x: 4 * _pt, top: 3.1pt, bottom: 2.45pt),
+        spacing: 0pt,
+        body,
+      )<tueai-light>]
   }),
 )
 
@@ -706,12 +740,17 @@
   width: 100%,
   fill: tueai.darkblue,
   inset: 0.5mm,
-  breakable: false,
   {
     set text(fill: tueai.darkblue)
     set enum(numbering: _enum-numbering(tueai.accent))
     if title != none {
-      block(width: 100%, inset: (x: 2mm, top: 1.2mm, bottom: 0.9mm), spacing: 0pt, text(fill: white, title))
+      block(
+        width: 100%,
+        inset: (x: 2mm, top: 1.2mm, bottom: 0.9mm),
+        spacing: 0pt,
+        sticky: true,
+        text(fill: white, title),
+      )
     }
     block(width: 100%, fill: fill, inset: (x: 2mm, y: 2mm), spacing: 0pt, body)
   },
@@ -721,7 +760,7 @@
 
 // Set and show rules for the whole presentation.
 #let _init(self: none, body) = {
-  set text(.._body-font, .._font("normalsize"), fill: tueai.dark)
+  set text(.._body-font, .._font("normalsize"), fill: self.colors.neutral-darkest)
   set par(leading: 0pt, spacing: 3pt)
   // The bold face of the theme is Roboto Condensed Regular.
   set strong(delta: 100)
@@ -769,18 +808,23 @@
   // the label marks the restyled list, which this rule then leaves alone.
   show terms: it => context {
     if it.at("label", default: none) == <tueai-terms> { return it }
-    let width = calc.max(..it.children.map(item => measure(item.term).width))
+    let width = calc.max(..it.children.map(item => std.measure(item.term).width))
     set terms(hanging-indent: width + _label-sep, separator: h(_label-sep), spacing: 3pt)
     // Typst sets terms in bold; here they are in the weight of the text.
     set strong(delta: 0)
     [#terms(..it.children.map(item => terms.item(
-      h(width - measure(item.term).width) + text(fill: self.colors.primary, item.term),
+      h(width - std.measure(item.term).width) + text(fill: self.colors.primary, item.term),
       {
         set strong(delta: 100)
         item.description
       },
     )))<tueai-terms>]
   }
+
+  // Light surfaces (the bodies of blocks, code blocks): on dark slides their
+  // text keeps the colours of a light slide.
+  show <tueai-light>: set text(fill: self.colors.neutral-darkest)
+  show <tueai-light>: set enum(numbering: _enum-numbering(self.colors.primary))
 
   // Ribbons. Dark slides override these colours.
   show <tueai-ribbon>: set block(fill: tueai.brightyellow)
@@ -804,8 +848,19 @@
   set figure(gap: 6pt)
   show figure.caption: set text(.._font("small"))
   show figure.caption: _caption(self.colors.secondary)
-  set footnote.entry(separator: line(length: 2in, stroke: 0.4 * _pt), gap: 2pt)
+  // Footnotes are laid out by the page, outside the body of the slide, so the
+  // rules for dark slides do not reach them: they take the text colour that
+  // suits the fill of their page.
+  let on-page() = {
+    let fill = if page.fill in (auto, none) { white } else { page.fill }
+    if oklch(fill).components().first() < 50% { self.colors.neutral-lightest } else { self.colors.neutral-darkest }
+  }
+  set footnote.entry(separator: context line(length: 2in, stroke: 0.4 * _pt + on-page()), gap: 2pt)
   show footnote.entry: set text(.._font("footnotesize"))
+  show footnote.entry: it => context {
+    set text(fill: on-page())
+    it
+  }
 
   // Code blocks with line numbers (\pythonblock in beamer): a grey box in a
   // dark frame whose left side is a band for the numbers.
@@ -827,8 +882,7 @@
       width: 100%,
       fill: tueai.darkblue,
       inset: (left: band, rest: frame),
-      breakable: false,
-      block(width: 100%, fill: tueai.gray, inset: (x: pad, y: 3.2pt), it),
+      [#block(width: 100%, fill: tueai.gray, inset: (x: pad, y: 3.2pt), it)<tueai-light>],
     )
   }
 
@@ -865,10 +919,13 @@
 ///   `"16-10"`, `"14-9"`, `"3-2"` or `"5-4"`.
 /// - align (alignment): Alignment of slide bodies. `horizon` centres them as
 ///   beamer does; `top` starts them below the title bar.
-/// - header (content, function): Title of a slide; by default the current
-///   heading.
+/// - header (content, function, auto): Title of a slide; by default the
+///   current heading with its number. A function gets `self`. Content that
+///   depends on its position, such as `utils.display-current-heading(..)`,
+///   does not work here, because the title is measured before it is placed.
 /// - header-right (content, function, auto): Right end of the title bar; by
-///   default the symbol of the AI Center.
+///   default the symbol of the AI Center. It stands on the baseline of the
+///   title and is meant for a small image.
 /// - footer (content, function): Left part of the footline; by default the
 ///   short title, the author and the date.
 /// - footer-right (content, function): Text on the page tab; by default the
@@ -878,7 +935,7 @@
 #let tueai-theme(
   aspect-ratio: "16-9",
   align: horizon,
-  header: self => utils.display-current-heading(depth: self.slide-level),
+  header: auto,
   header-right: auto,
   footer: _footer,
   footer-right: context utils.slide-counter.display(),
