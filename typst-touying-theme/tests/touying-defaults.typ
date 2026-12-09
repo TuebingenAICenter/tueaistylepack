@@ -52,6 +52,25 @@ Continued.
   A background given through `config-page`.
 ]
 
+// Per-slide configuration reaches the header and the footline.
+#slide(config: config-store(footer: [A footer for this slide], header-right: [Right]))[
+  A slide with its own footer and header mark.
+]
+
+// `setting` and margins affect the body only; the title bar stays full width.
+#slide(setting: body => { set align(center); body }, config: config-page(margin: (x: 2cm)))[
+  Centred, with wider margins.
+  #place(top + left)[Placed at the top left of the body.]
+]
+
+== Fractions
+
+#utils.fit-to-height(1fr)[BIG]
+
+== A slide that runs over
+
+#lorem(350)
+
 #show: appendix
 
 == Backup

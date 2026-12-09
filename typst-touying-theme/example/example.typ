@@ -187,15 +187,20 @@
 ]
 
 #dark-slide[
+  // Fractional space distributes the free height, like \vfill in beamer.
+  #v(1fr)
+
   On dark slides, normal text is white. #alert[Alerted text] remains accented.
   Dark slides also take a `title` and a `subtitle`, but their use is not
   encouraged, to increase visual contrast.
 
-  #v(2fr)
+  #v(1fr)
 
   #ribbon[
     Ribbons become white, with dark text
   ]
+
+  #v(1.5fr)
 ]
 
 #empty-slide(config: config-page(fill: black))[]

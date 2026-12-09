@@ -39,6 +39,8 @@ done
 deck beamer-parity-4-3 tests/beamer-parity.typ --input aspect-ratio=4-3 "$@"
 deck overlays-handout tests/overlays.typ --input handout=true "$@"
 deck notes-second-screen tests/notes.typ --input notes=right "$@"
+# The theme must not break the tagging of the PDF.
+deck accessibility-ua-1 tests/accessibility.typ --pdf-standard ua-1 "$@"
 
 # The template imports the theme as a local package; resolve it from here.
 packages=$(mktemp -d)

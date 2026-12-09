@@ -64,21 +64,24 @@
 
 // ---------------------------------------------------------------- small parts
 
-#let _is-dark() = page.fill == tueai.dark
-
-// A colour mixed with white, like `color!20!white` in LaTeX.
-#let _tint(color, amount) = std.color.mix((color, amount), (white, 100% - amount), space: rgb)
+// Lengths measured in the rendered example of the beamer theme.
+#let _symbol-size = 14.4 * _pt // height of the symbol: 1em of the title
+#let _bar-top = 6.3pt // top of the title bar to the first line of the title
+#let _bar-bottom = 0.95pt // last line of the bar to its lower edge
+#let _body-skip = 11.7pt // title bar to the body
+#let _top-skip = 8.4pt // top of the page to the body, without a title bar
+#let _symbol-top = 4.55pt // top of the page to the symbol on dark slides
+#let _foot-rise = 2.15pt // bottom of the page to the footline text
 
 // The slanted bar that marks list items.
-#let _marker(fill) = box(width: 0.3764em, align(right, polygon(
+#let _marker(fill) = box(polygon(
   fill: fill,
   (0em, 0.1526em),
   (0.3764em, 0em),
   (0.3764em, 0.6579em),
   (0em, 0.7447em),
-)))
-
-#let _markers = (tueai.accent, tueai.lightblue, tueai.oceanblue).map(_marker)
+))
+#let _marker-width = 0.3764em
 
 // Numbers of enumerations: "1.", then "1.1", "1.1.1", set flush right in a
 // box as wide as the space beamer leaves for the label.
@@ -88,56 +91,74 @@
   box(width: _list-indent - _label-sep, align(right, text(fill: fill, label)))
 }
 
-#let _symbol(dark) = image(
+// Figure captions: supplement and number in a colour, then the text.
+#let _caption(fill) = it => {
+  text(fill: fill, {
+    it.supplement
+    if it.numbering != none [~#context it.counter.display(it.numbering)]
+    it.separator
+  })
+  it.body
+}
+
+// The symbol of the AI Center. It repeats on every slide, so it is marked as
+// decoration for assistive technology.
+#let _symbol(dark) = pdf.artifact(image(
   if dark { "assets/logos/TUEAI_Symbol_white_RGB.svg" } else { "assets/logos/TUEAI_Symbol_inv_RGB.svg" },
-  height: 14.4 * _pt,
-  alt: "Tübingen AI Center",
-)
+  height: _symbol-size,
+))
 
 // ---------------------------------------------------------------- frame parts
 
-// Title bar across the top of a slide.
-#let _title-bar(title, subtitle, dark, mark) = pad(x: -_margin, block(
+// Title bar across the top of a slide, used as the page header.
+#let _title-bar(self, title, subtitle, dark, mark) = block(
   width: 100%,
-  fill: if dark { tueai.dark } else { tueai.darkblue },
-  inset: (x: _bar-sep, top: 6.3pt, bottom: 0.95pt),
+  fill: if dark { self.colors.neutral-darkest } else { self.colors.secondary },
+  inset: (x: _bar-sep, top: _bar-top, bottom: _bar-bottom),
   {
+    set align(left)
     set par(leading: 0pt, spacing: 0pt)
-    set text(fill: white, .._font("Large"))
-    // The symbol stands on the baseline of the last line of the title.
-    // On dark slides it is part of the page background.
-    block(width: 100%, inset: (right: 14.4 * _pt + _bar-sep), {
+    set text(fill: self.colors.neutral-lightest, .._font("Large"))
+    // The symbol stands on the baseline of the last line of the title; on
+    // dark slides it keeps its place in the top right corner.
+    block(width: 100%, inset: (right: _symbol-size + _bar-sep), {
       title
       if not dark {
-        place(bottom + right, dx: 14.4 * _pt + _bar-sep, dy: -0.3 * 18 * _pt, mark)
+        place(bottom + right, dx: _symbol-size + _bar-sep, dy: -0.3 * 18 * _pt, mark)
       }
     })
     if subtitle != none {
       v(1 * _pt)
       set text(
-        fill: _tint(if dark { tueai.dark } else { tueai.darkblue }, 30%),
+        fill: (if dark { self.colors.neutral-darkest } else { self.colors.secondary }).lighten(70%),
         .._font("footnotesize"),
       )
       block(width: 100%, subtitle)
     }
+    if dark {
+      place(top + right, dy: _symbol-top - _bar-top, mark)
+    }
   },
-))
+)
 
 // Footline with page tab and slide number. It fills the bottom margin.
 #let _footline(self, dark) = {
-  set text(.._font("tiny"), fill: if dark { _tint(tueai.dark, 30%) } else { tueai.dark })
+  set text(
+    .._font("tiny"),
+    fill: if dark { self.colors.neutral-darkest.lighten(70%) } else { self.colors.neutral-darkest },
+  )
   set align(left)
   block(width: 100%, height: _bottom-margin, {
-    place(bottom + left, dx: _bar-sep, dy: -2.15pt, utils.call-or-display(self, self.store.footer))
-    place(bottom + right, dx: -2.5mm, polygon(
-      fill: if dark { tueai.accent } else { tueai.lightblue },
+    place(bottom + left, dx: _bar-sep, dy: -_foot-rise, utils.call-or-display(self, self.store.footer))
+    place(bottom + right, dx: -2.5mm, pdf.artifact(polygon(
+      fill: if dark { self.colors.primary } else { self.colors.tertiary },
       (0mm, 3.75mm),
       (0mm, 0.75mm),
       (2.5mm, 0mm),
       (2.5mm, 3.75mm),
-    ))
-    place(bottom + right, dx: -_bar-sep + 0.25pt, dy: -2.15pt, text(
-      fill: white,
+    )))
+    place(bottom + right, dx: -_bar-sep + 0.25pt, dy: -_foot-rise, text(
+      fill: self.colors.neutral-lightest,
       utils.call-or-display(self, self.store.footer-right),
     ))
   })
@@ -151,49 +172,34 @@
     if value == auto { info.at(fallback, default: none) } else { value }
   }
   let date = if info.date == none { none } else { utils.display-info-date(self) }
-  text(fill: tueai.accent, short("short-title", "title"))
+  text(fill: self.colors.primary, short("short-title", "title"))
   for part in (short("short-author", "author"), date).filter(it => it != none) [ --- #part]
 }
 
-// Lays out the body of a slide below the title bar. Like beamer, it centres
-// the body a little above the middle (free space is split 2 : 3).
-#let _frame(title: none, subtitle: none, dark: false, align: horizon, header: none, header-right: none, body) = {
-  let bar(title) = {
-    if title == none {
-      v(8.4pt)
-    } else {
-      _title-bar(title, subtitle, dark, header-right)
-      v(11.7pt)
-    }
-  }
-  if title == auto {
-    context {
-      // `header` displays the current heading; show the bar only if there is one.
-      bar(if utils.current-heading(level: 2) != none { header })
-    }
-  } else {
-    bar(title)
-  }
-  if align.y != top { v(if align.y == bottom { 1fr } else { 2fr }) }
-  set std.align(align.x) if align.x != none
-  body
-  if align.y != bottom { v(if align.y == top { 1fr } else { 3fr }) }
-}
-
 // Set and show rules that only apply on dark slides (\darkcolors in beamer).
-#let _dark-rules(body) = {
-  set text(fill: white)
-  set enum(numbering: _enum-numbering(white))
-  show <tueai-ribbon>: set block(fill: white)
-  show <tueai-ribbon>: set text(fill: tueai.dark)
-  show <tueai-ribbon>: set enum(numbering: _enum-numbering(tueai.dark))
+#let _dark-rules(self, body) = {
+  let (light, dark) = (self.colors.neutral-lightest, self.colors.neutral-darkest)
+  set text(fill: light)
+  set enum(numbering: _enum-numbering(light))
+  show figure.caption: _caption(light)
+  show <tueai-ribbon>: set block(fill: light)
+  show <tueai-ribbon>: set text(fill: dark)
+  show <tueai-ribbon>: set enum(numbering: _enum-numbering(dark))
   body
 }
 
 // Common machinery of all slide functions.
+//
+// The title bar is the page header. Its height depends on the title and the
+// subtitle, so it is measured here and the top margin set to fit: the bar
+// grows with a long title, repeats if a slide runs over to a second page, and
+// the body, `setting` and `place` only ever see the area below it.
 #let _slide(
   self,
-  frame: (:),
+  title: none,
+  subtitle: none,
+  dark: false,
+  align: auto,
   footline: true,
   background: none,
   page: (:),
@@ -202,74 +208,82 @@
   setting: body => body,
   composer: auto,
   bodies,
-) = {
-  let dark = frame != none and frame.at("dark", default: false)
-  let header-right = if self.store.header-right == auto { _symbol(dark) } else {
-    utils.call-or-display(self, self.store.header-right)
-  }
-  let self = utils.merge-dicts(
-    self,
-    config-page(
-      fill: if dark { tueai.dark } else { white },
-      background: {
-        background
-        if dark {
-          place(top + right, dx: -_bar-sep, dy: 4.55pt, header-right)
-        }
+) = if self.at("article-mode", default: false) {
+  // An article has no pages to lay out; Touying takes the text of the slide.
+  touying-slide(self: self, config: config, repeat: repeat, setting: setting, composer: composer, ..bodies)
+} else {
+  context {
+    // The slide's own configuration comes first, so that `config-store` and
+    // `config-colors` given for one slide reach the header and the footline.
+    let self = utils.merge-dicts(self, config)
+    let title = if title != auto {
+      title
+    } else if utils.current-heading(depth: self.slide-level) != none {
+      utils.call-or-display(self, self.store.header)
+    }
+    let mark = if self.store.header-right == auto { _symbol(dark) } else {
+      utils.call-or-display(self, self.store.header-right)
+    }
+    let header = if title != none {
+      _title-bar(self, title, subtitle, dark, mark)
+    } else if dark {
+      place(top + right, dx: -_bar-sep, dy: _symbol-top, mark)
+    }
+    let (width, _) = utils.get-page-dimensions(self)
+    let skip = if title == none { _top-skip } else { _body-skip }
+    let self = utils.merge-dicts(
+      self,
+      config-page(
+        fill: if dark { self.colors.neutral-darkest } else { self.colors.neutral-lightest },
+        margin: (top: skip + if title == none { 0pt } else { measure(width: width, header).height }),
+        header: header,
+        header-ascent: skip,
+        footer: if footline { self => _footline(self, dark) },
+        background: background,
+      ),
+      config-page(..page),
+      config,
+    )
+    let align = if align == auto { self.store.align } else { align }
+    touying-slide(
+      self: self,
+      repeat: repeat,
+      setting: body => {
+        show: if dark { _dark-rules.with(self) } else { it => it }
+        show: std.align.with(align)
+        show: setting
+        body
       },
-      footer: if footline { _footline(self, dark) },
-      ..page,
-    ),
-    config,
-  )
-  touying-slide(
-    self: self,
-    repeat: repeat,
-    setting: body => {
-      show: if dark { _dark-rules } else { it => it }
-      show: setting
-      if frame == none { body } else {
-        _frame(
-          header: utils.call-or-display(self, self.store.header),
-          header-right: header-right,
-          align: self.store.align,
-          ..frame,
-          body,
-        )
-      }
-    },
-    composer: composer,
-    ..bodies,
-  )
+      composer: composer,
+      ..bodies,
+    )
+  }
 }
 
 // ---------------------------------------------------------------- slides
 
-/// A slide with a title bar and a footline: beamer's `frame`.
-///
-/// ```typst
-/// #slide(title: [Welcome!], subtitle: [to the theme])[
-///   Some content.
-/// ]
-/// ```
-///
-/// A level-two heading starts such a slide as well, with the heading as title:
+/// A slide with a title bar and a footline.
 ///
 /// ```typst
 /// == Welcome!
 /// Some content.
+///
+/// #slide(subtitle: [to the theme])[
+///   A slide under the same heading, with a subtitle.
+/// ]
 /// ```
 ///
 /// - title (content, auto, none): Title in the bar at the top. With `auto` it
-///   is the current level-two heading; with `none` the slide has no title bar.
+///   is the current heading; with `none` the slide has no title bar.
 /// - subtitle (content, none): Smaller line below the title.
-/// - align (alignment): Alignment of the body. `horizon` centres it like beamer
-///   does, `top` is beamer's `[t]`, `bottom` is `[b]`.
+/// - align (alignment, auto): Alignment of the body; `auto` takes the
+///   alignment of the theme.
 /// - background (content, none): Content behind the slide, placed relative to
-///   the whole page, such as `side-image` or `background-pattern`.
+///   the whole page, such as `side-image` or `background-pattern`. Short for
+///   `config: config-page(background: ..)`.
 /// - config (dictionary): Touying configuration for this slide.
 /// - repeat (int, auto): Number of subslides, see Touying.
-/// - setting (function): Set and show rules for this slide, see Touying.
+/// - setting (function): Set and show rules for the body, see Touying.
 /// - composer (function, array, auto): Column layout, see Touying.
 /// - bodies (content): Content of the slide. Several bodies are set side by
 ///   side: `#slide[left][right]`.
@@ -285,11 +299,9 @@
   ..bodies,
 ) = touying-slide-wrapper(self => _slide(
   self,
-  frame: (
-    title: title,
-    subtitle: subtitle,
-    ..if align != auto { (align: align) },
-  ),
+  title: title,
+  subtitle: subtitle,
+  align: align,
   background: background,
   config: config,
   repeat: repeat,
@@ -298,12 +310,8 @@
   bodies,
 ))
 
-/// A slide in dark colours: beamer's `darkframe`.
-///
-/// Dark slides have no title unless one is passed. Use them sparingly, to
-/// mark a break in the talk.
-///
-/// The arguments are those of `slide`.
+/// A slide in dark colours, to mark a break in the talk. It has no title
+/// unless one is passed. The arguments are those of `slide`.
 #let dark-slide(
   title: none,
   subtitle: none,
@@ -316,12 +324,10 @@
   ..bodies,
 ) = touying-slide-wrapper(self => _slide(
   self,
-  frame: (
-    title: title,
-    subtitle: subtitle,
-    dark: true,
-    ..if align != auto { (align: align) },
-  ),
+  title: title,
+  subtitle: subtitle,
+  dark: true,
+  align: align,
   background: background,
   config: config,
   repeat: repeat,
@@ -330,15 +336,15 @@
   bodies,
 ))
 
-/// A slide without title bar and footline: beamer's `frame[plain]`. It
-/// replaces Touying's `empty-slide` and, as in beamer, still counts as a slide.
+/// A slide without title bar and footline. It replaces Touying's
+/// `empty-slide` and counts as a slide.
 ///
 /// ```typst
 /// #empty-slide(background: background-pattern("01B"))[]
-/// #empty-slide(config: config-page(fill: black))[]   // beamer's \blackslide
+/// #empty-slide(config: config-page(fill: black))[]
 /// ```
 ///
-/// - align (alignment): Alignment of the body.
+/// - align (alignment, auto): Alignment of the body.
 /// - background (content, none): Content behind the slide, such as
 ///   `background-pattern`.
 #let empty-slide(
@@ -351,11 +357,11 @@
   ..bodies,
 ) = touying-slide-wrapper(self => _slide(
   self,
-  frame: if align == auto { (:) } else { (align: align) },
+  align: align,
   footline: false,
   background: background,
   // Without a footline the body may use the space down to the page edge.
-  page: (margin: (x: _margin, top: 0pt, bottom: 6.2pt)),
+  page: (margin: (bottom: 6.2pt)),
   config: config,
   repeat: repeat,
   setting: setting,
@@ -363,10 +369,9 @@
   bodies,
 ))
 
-/// The title slide: beamer's `\titlepage` in a plain frame.
-///
-/// It shows the title, subtitle, author, institution and date given with
-/// `config-info`. Named arguments override these for this slide.
+/// The title slide. It shows the title, subtitle, author, institution, date
+/// and `extra` given with `config-info`. Named arguments override these for
+/// this slide.
 ///
 /// ```typst
 /// #show: tueai-theme.with(config-info(title: [A talk], author: [A. Author]))
@@ -386,53 +391,39 @@
   config: (:),
   ..args,
 ) = touying-slide-wrapper(self => {
-  let self = utils.merge-dicts(self, (info: args.named()))
-  let info = self.info
+  assert(
+    args.pos().len() == 0,
+    message: "title-slide takes only named arguments, such as `title:` and `author:`",
+  )
+  let self = utils.merge-dicts(self, (info: args.named()), config)
+  let (info, colors) = (self.info, self.colors)
+  let (width, _) = utils.get-page-dimensions(self)
   let node-sep = 10 * _pt / 3 // inner sep of a TikZ node
-  // One line of the title block, in the title font at a LaTeX font size.
-  let entry(size, body, ..args) = {
-    let (size, skip) = _sizes.at(size)
-    text(
+  // One entry of the title block, in the title font at a LaTeX font size.
+  let entry(name, sep, body, ..args) = {
+    let (size, skip) = _sizes.at(name)
+    block(inset: sep * _pt, spacing: 0pt, text(
       font: _title-font,
       size: _title-scale * size * _pt,
       top-edge: 0.7 * skip * _pt,
       bottom-edge: -0.3 * skip * _pt,
       ..args,
       body,
-    )
-  }
-  let body = {
-    set std.align(center)
-    set par(leading: 0pt, spacing: 0pt)
-    v(1fr)
-    block(inset: 8 * _pt, spacing: 0pt, {
-      entry("Large", weight: "bold", fill: tueai.darkblue, info.title)
-      if info.subtitle != none {
-        v(1.55pt)
-        entry("normalsize", fill: tueai.lightblue, info.subtitle)
-      }
-    })
-    if info.author != none {
-      v(3.1pt)
-      block(inset: 8 * _pt, spacing: 0pt, entry("normalsize", fill: tueai.accent, info.author))
-    }
-    if info.institution != none {
-      v(-1.2pt)
-      block(inset: 4 * _pt, spacing: 0pt, entry("scriptsize", info.institution))
-      v(1.7pt)
-    }
-    if info.date != none {
-      block(inset: 8 * _pt, spacing: 0pt, entry("normalsize", fill: tueai.lightblue, utils.display-info-date(self)))
-    }
-    v(1fr)
+    ))
   }
   _slide(
     self,
-    frame: none,
+    align: center + horizon,
     footline: false,
-    page: (margin: (x: _margin, y: 0pt)),
+    // The text is centred a tenth of the page width right of the middle,
+    // between the logo on the left and the right margin. It is narrower than
+    // in beamer, so that long titles stay clear of the logo.
+    page: (margin: (left: 0.31 * width, right: 0.11 * width, top: 0pt, bottom: 0pt)),
     background: {
-      place(left + horizon, dx: -3mm + node-sep, image("assets/logos/Logo_rotated_color.svg", height: 100%, alt: ""))
+      place(left + horizon, dx: -3mm + node-sep, pdf.artifact(image(
+        "assets/logos/Logo_rotated_color.svg",
+        height: 100%,
+      )))
       place(top + right, dx: -5mm - node-sep, dy: 3mm + node-sep, if top-logo != auto {
         top-logo
       } else if info.logo != none {
@@ -443,15 +434,45 @@
       place(bottom + right, dx: -3mm - node-sep, dy: -3mm - node-sep, bottom-logo)
     },
     config: config,
+    setting: body => {
+      set par(leading: 0pt, spacing: 0pt)
+      body
+    },
     (
-      // The text block is centred a tenth of the page width right of the
-      // middle and leaves room for the logos above and below. It is narrower
-      // than in beamer, so that long titles stay clear of the logo on the left.
-      context place(horizon + center, dx: 0.1 * page.width, block(
-        width: 0.58 * page.width,
-        height: page.height - 0.1062 * page.width - 2em,
-        body,
-      )),
+      {
+        entry("Large", 8, weight: "bold", fill: colors.secondary, {
+          info.title
+          if info.subtitle != none {
+            // Same block as the title, in the size of the other entries.
+            parbreak()
+            v(1.55pt)
+            let (size, skip) = _sizes.normalsize
+            text(
+              weight: "regular",
+              fill: colors.tertiary,
+              size: _title-scale * size * _pt,
+              top-edge: 0.7 * skip * _pt,
+              bottom-edge: -0.3 * skip * _pt,
+              info.subtitle,
+            )
+          }
+        })
+        if info.author != none {
+          v(3.1pt)
+          entry("normalsize", 8, fill: colors.primary, info.author)
+        }
+        if info.institution != none {
+          v(-1.2pt)
+          entry("scriptsize", 4, info.institution)
+          v(1.7pt)
+        }
+        if info.date != none {
+          entry("normalsize", 8, fill: colors.tertiary, utils.display-info-date(self))
+        }
+        if type(info.at("extra", default: none)) in (content, str) {
+          entry("scriptsize", 4, info.extra)
+        }
+      },
     ),
   )
 })
@@ -460,26 +481,31 @@
 #let _display(body) = text(font: _title-font, weight: "bold", size: _title-scale * 14.4 * _pt, body)
 
 /// A dark slide that announces a new section. Every level-one heading makes
-/// one. The beamer theme has no such slide; switch it off with
-/// `config-common(new-section-slide-fn: none)`.
+/// one; switch it off with `config-common(new-section-slide-fn: none)`.
 ///
 /// - level (int): Level of the heading shown.
 /// - numbered (bool): Whether to show the number of the heading.
 #let new-section-slide(config: (:), level: 1, numbered: true, body) = touying-slide-wrapper(self => _slide(
   self,
-  frame: (dark: true),
+  dark: true,
   config: config,
-  (_display(utils.display-current-heading(level: level, numbered: numbered)) + body,),
+  (
+    {
+      block(_display(utils.display-current-heading(level: level, numbered: numbered)))
+      body
+    },
+  ),
 ))
 
 /// A dark slide with one statement in large type, to focus the audience.
-/// Like the focus slides of other Touying themes, it has no footline and
-/// does not count as a slide.
+/// As in other Touying themes, it has no footline and does not count as a
+/// slide.
 ///
 /// - align (alignment): Alignment of the statement.
 #let focus-slide(config: (:), align: horizon + center, body) = touying-slide-wrapper(self => _slide(
   self,
-  frame: (dark: true, align: align),
+  dark: true,
+  align: align,
   footline: false,
   config: utils.merge-dicts(config-common(freeze-slide-counter: true), config),
   (_display(body),),
@@ -491,83 +517,94 @@
 /// - args (arguments): Arguments for `outline`, such as `depth: 1`.
 #let outline-slide(config: (:), title: utils.i18n-outline-title, ..args) = touying-slide-wrapper(self => _slide(
   self,
-  frame: (title: title),
+  title: title,
   config: config,
-  (components.adaptive-columns(outline(title: none, indent: 1em, ..args)),),
+  (
+    {
+      // A heading of its own, so that the notes and the bookmarks of the PDF
+      // do not show the heading of the previous slide.
+      place(hide(heading(level: self.slide-level, numbering: none, outlined: false, title)))
+      components.adaptive-columns(outline(title: none, indent: 1em, ..args))
+    },
+  ),
 ))
 
 /// The panel for speaker notes, in the colours of the theme.
 #let notes(self: none, ..args) = touying-notes(
   self: self,
-  header: self => pad(x: _margin, y: _bar-sep, text(fill: white, utils.display-current-heading(depth: self.slide-level))),
-  header-fill: tueai.darkblue,
-  fill: tueai.gray,
+  header: self => pad(x: _margin, y: _bar-sep, text(
+    fill: self.colors.neutral-lightest,
+    .._font("Large"),
+    utils.display-current-heading(depth: self.slide-level),
+  )),
+  header-fill: self.colors.secondary,
+  fill: self.colors.neutral-lighter,
+  note-setting: note => pad(x: _margin, y: _body-skip, text(.._font("Large"), note)),
   ..args,
 )
 
 // ---------------------------------------------------------------- backgrounds
 
 /// One of the nine background patterns of the Graphic Toolkit, for the
-/// `background` of a plain slide: beamer's `\BackgroundPattern`.
+/// `background` of an empty slide.
 ///
 /// ```typst
 /// #empty-slide(background: background-pattern("02B"))[...]
 /// ```
 ///
-/// - name (str): `"01A"`, `"01B"`, `"01C"`, `"02A"`, ... `"03C"`. beamer
-///   numbers the same patterns from 0 to 8.
-#let background-pattern(name) = place(top + center, dy: -1mm, image(
+/// - name (str): `"01A"`, `"01B"`, `"01C"`, `"02A"`, ... `"03C"`.
+#let background-pattern(name) = place(top + center, dy: -1mm, pdf.artifact(image(
   "assets/patterns/TUEAI_Toolkit-Visual_AI-Pattern_" + name + ".svg",
   width: 104.3%,
-  alt: "",
-))
+)))
 
 /// An image at the left or right edge of the slide that fades into the page,
-/// for the `background` of a slide: beamer's `\WestGradImage`,
-/// `\EastGradImage`, `\WestGradPerson` and `\EastGradPerson`.
+/// for the `background` of a slide.
 ///
 /// ```typst
-/// #slide(
-///   title: [Welcome!],
-///   background: side-image(image("floor.jpg"), side: right),
-///   composer: (3fr, 2fr),
-/// )[Text on the left.][]
+/// #slide(background: side-image(image("floor.jpg"), side: right))[
+///   Text on the left.
+/// ][]
 /// ```
 ///
 /// - body (content): The image, as `image("file.jpg")`.
 /// - side (alignment): `left` or `right`.
 /// - fade (bool): Whether the image fades out towards the middle of the slide.
-/// - height (ratio): Height of the image, relative to the page. The default of 86 % ends below
-///   a title bar with subtitle; `100%` gives beamer's `...FullHeight` variants.
+/// - height (ratio): Height of the image, relative to the slide. The default
+///   of 86 % ends below a title bar with subtitle.
 /// - caption (content, none): Label on the image, for instance the name of
 ///   the person shown.
 #let side-image(body, side: left, fade: true, height: 86%, caption: none) = context {
   let fill = if page.fill in (auto, none) { white } else { page.fill }
-  let picture = {
-    set image(height: height * page.height)
-    body
-  }
-  place(bottom + side, dx: if side == left { -1mm } else { 1mm }, box(
-    width: measure(picture).width,
-    {
-      picture
-      if fade {
-        // The image fades into the colour of the page towards the middle.
-        place(top + left, rect(width: 100%, height: 100%, fill: gradient.linear(
-          fill.transparentize(100%),
-          fill,
-          dir: if side == left { ltr } else { rtl },
-        )))
-      }
-    },
-  ))
-  if caption != none {
-    place(bottom + side, dy: -1cm, block(
-      fill: white,
-      inset: 10 * _pt / 3,
-      text(.._body-font, .._font("scriptsize"), fill: uni.dark, caption),
+  // The background of a page is as large as one slide, also when speaker
+  // notes are shown next to it.
+  layout(slide => block(width: slide.width, height: slide.height, {
+    let picture = {
+      set image(height: height * slide.height)
+      body
+    }
+    place(bottom + side, dx: if side == left { -1mm } else { 1mm }, box(
+      width: measure(picture).width,
+      {
+        picture
+        if fade {
+          // The image fades into the colour of the page towards the middle.
+          place(top + left, rect(width: 100%, height: 100%, fill: gradient.linear(
+            fill.transparentize(100%),
+            fill,
+            dir: if side == left { ltr } else { rtl },
+          )))
+        }
+      },
     ))
-  }
+    if caption != none {
+      place(bottom + side, dy: -1cm, block(
+        fill: white,
+        inset: 10 * _pt / 3,
+        text(.._body-font, .._font("scriptsize"), fill: uni.dark, caption),
+      ))
+    }
+  }))
 }
 
 // ---------------------------------------------------------------- boxes
@@ -590,7 +627,7 @@
     }
     block(
       width: 100%,
-      fill: _tint(color, tint),
+      fill: color.lighten(100% - tint),
       inset: (x: 4 * _pt, top: 3.1pt, bottom: 2.45pt),
       spacing: 0pt,
       {
@@ -649,8 +686,7 @@
   #block(
     width: 100%,
     inset: (x: _margin, top: 2.1pt, bottom: 0.7pt),
-    above: 5pt,
-    below: 5pt,
+    spacing: 5pt,
     body,
   )<tueai-ribbon>
 ]
@@ -686,28 +722,29 @@
   show raw: set text(font: _mono-font, size: 0.9em / 0.8)
   // Bold in code is Roboto Mono Bold; the text font uses a smaller step.
   show raw: set strong(delta: 300)
-  show heading: set text(fill: tueai.darkblue, weight: "regular")
+  show heading: set text(fill: self.colors.secondary, weight: "regular")
 
   // Links: accent colour, underlined (\link in beamer).
-  show link: set text(fill: tueai.accent)
+  show link: set text(fill: self.colors.primary)
   show link: underline.with(offset: 1.8 * _pt, stroke: 0.4 * _pt)
 
   // Itemisations and enumerations.
+  let markers = (self.colors.primary, self.colors.tertiary, tueai.oceanblue).map(_marker)
   set list(
-    marker: _markers,
-    indent: _list-indent - _label-sep - 0.3764em,
+    marker: markers,
+    indent: _list-indent - _label-sep - _marker-width,
     body-indent: _label-sep,
     spacing: 3pt,
   )
   set enum(
-    numbering: _enum-numbering(tueai.accent),
+    numbering: _enum-numbering(self.colors.primary),
     full: true,
     indent: 0pt,
     body-indent: _label-sep,
     spacing: 3pt,
   )
   // beamer counts the depth of itemisations and enumerations together.
-  show enum: set list(marker: _markers.slice(1) + _markers.slice(2))
+  show enum: set list(marker: markers.slice(1) + markers.slice(2))
   // Nested lists are a point smaller per level and set tighter.
   let nested(it) = context {
     let items = selector.or(list, enum)
@@ -721,24 +758,34 @@
   show enum: nested
 
   // Descriptions: labels in the accent colour, flush right in one column.
-  show terms: it => grid(
-    columns: (auto, 1fr),
-    column-gutter: _label-sep,
-    row-gutter: 3pt,
-    align: (right, left),
-    ..it.children.map(item => (text(fill: tueai.accent, item.term), item.description)).flatten(),
-  )
+  // The list stays a term list, so that it keeps its structure in the PDF;
+  // the label marks the restyled list, which this rule then leaves alone.
+  show terms: it => context {
+    if it.at("label", default: none) == <tueai-terms> { return it }
+    let width = calc.max(..it.children.map(item => measure(item.term).width))
+    set terms(hanging-indent: width + _label-sep, separator: h(_label-sep), spacing: 3pt)
+    // Typst sets terms in bold; here they are in the weight of the text.
+    set strong(delta: 0)
+    [#terms(..it.children.map(item => terms.item(
+      h(width - measure(item.term).width) + text(fill: self.colors.primary, item.term),
+      {
+        set strong(delta: 100)
+        item.description
+      },
+    )))<tueai-terms>]
+  }
 
   // Ribbons. Dark slides override these colours.
   show <tueai-ribbon>: set block(fill: tueai.brightyellow)
-  show <tueai-ribbon>: set text(fill: tueai.darkblue)
-  show <tueai-ribbon>: set enum(numbering: _enum-numbering(tueai.darkblue))
+  show <tueai-ribbon>: set text(fill: self.colors.secondary)
+  show <tueai-ribbon>: set enum(numbering: _enum-numbering(self.colors.secondary))
 
   // Displayed equations.
   show math.equation.where(block: true): set block(spacing: 7.5pt)
 
   // Quotations in the title font.
   show quote.where(block: true): set text(font: _title-font, weight: "medium")
+  // Block quotes are laid out with `pad`; this widens their indent.
   show quote.where(block: true): set pad(x: _list-indent)
 
   // Tables: yellow horizontal rules (\arrayrulecolor in beamer).
@@ -749,10 +796,7 @@
   // Figures and footnotes.
   set figure(gap: 6pt)
   show figure.caption: set text(.._font("small"))
-  show figure.caption: it => context [
-    #text(fill: if _is-dark() { white } else { tueai.darkblue })[#it.supplement#it.separator]#it.body
-  ]
-  set figure.caption(separator: [: ])
+  show figure.caption: _caption(self.colors.secondary)
   set footnote.entry(separator: line(length: 2in, stroke: 0.4 * _pt), gap: 2pt)
   show footnote.entry: set text(.._font("footnotesize"))
 
@@ -780,7 +824,8 @@
         ..it
           .lines
           .map(line => (
-            text(.._body-font, size: 5 * _pt, fill: tueai.brightyellow, str(line.number)),
+            // Line numbers are decoration: they stay out of copied text.
+            pdf.artifact(text(.._body-font, size: 5 * _pt, fill: tueai.brightyellow, str(line.number))),
             line,
           ))
           .flatten(),
@@ -822,7 +867,7 @@
 /// - align (alignment): Alignment of slide bodies. `horizon` centres them as
 ///   beamer does; `top` starts them below the title bar.
 /// - header (content, function): Title of a slide; by default the current
-///   level-two heading.
+///   heading.
 /// - header-right (content, function, auto): Right end of the title bar; by
 ///   default the symbol of the AI Center.
 /// - footer (content, function): Left part of the footline; by default the
@@ -834,7 +879,7 @@
 #let tueai-theme(
   aspect-ratio: "16-9",
   align: horizon,
-  header: utils.display-current-heading(level: 2),
+  header: self => utils.display-current-heading(depth: self.slide-level),
   header-right: auto,
   footer: _footer,
   footer-right: context utils.slide-counter.display(),
@@ -842,14 +887,13 @@
   body,
 ) = {
   assert(
-    aspect-ratio in _papers,
-    message: "unknown aspect ratio \"" + aspect-ratio + "\", expected one of " + _papers.keys().join(", "),
+    type(aspect-ratio) == str and aspect-ratio in _papers,
+    message: "unknown aspect ratio " + repr(aspect-ratio) + ", expected one of " + _papers.keys().map(repr).join(", "),
   )
   show: touying-slides.with(
     config-page(
       .._papers.at(aspect-ratio),
-      margin: (x: _margin, top: 0pt, bottom: _bottom-margin),
-      header: none,
+      margin: (x: _margin, top: _top-skip, bottom: _bottom-margin),
       footer-descent: 0pt,
     ),
     config-common(

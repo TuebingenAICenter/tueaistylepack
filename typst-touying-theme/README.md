@@ -127,7 +127,56 @@ Two things are worth knowing:
 If a font is missing, Typst prints `warning: unknown font family` and falls
 back to its default font.
 
-## From beamer to Typst
+## Using the theme
+
+The theme follows the conventions of the themes that come with Touying. A
+deck written for one of them works after changing the `#show:` line, and
+everything in the [Touying documentation](https://touying-typ.github.io)
+applies.
+
+- **Slides.** `slide`, `title-slide`, `new-section-slide`, `focus-slide`,
+  `outline-slide` and `empty-slide`, with the usual `config`, `repeat`,
+  `setting`, `composer` and `align` arguments. Headings make slides, `---`
+  continues one, `= Section` makes a section slide, `#show: appendix` works,
+  and `config-common(slide-level: ..)` is respected.
+- **Theme options.** `aspect-ratio`, `align`, `header`, `header-right`,
+  `footer` and `footer-right`, for example
+  `footer-right: context utils.slide-counter.display() + " / " + utils.last-slide-number`.
+- **Metadata.** `config-info` as usual. `logo` replaces the logo in the top
+  right corner of the title slide, `extra` adds a line below the date, and
+  `short-author` is an addition for the footline.
+- **Configuration.** `config-page`, `config-common`, `config-store` and
+  `config-colors` apply to the whole deck or, through `config:`, to one
+  slide. `config-colors(primary: .., secondary: .., tertiary: ..)` recolours
+  alerts, links, list markers, the title bar and the footline; blocks and
+  ribbons keep the colours of the AI Center.
+- **Layout.** The title bar is a page header whose height follows the title:
+  it grows with long titles and subtitles, repeats when a slide runs over to
+  a second page, and `setting`, `#place(top)` and fractional lengths such as
+  `#v(1fr)` or `utils.fit-to-height(1fr)` only ever see the area below it.
+- **Text.** `*strong*` is alert; heading numbering shows in the title bar and
+  on section slides.
+- **Output.** Handouts (`config-common(handout: true)`), speaker notes on a
+  second screen, the pdfpc export and the article export work as in other
+  themes.
+
+Only what Touying has no name for is specific to this theme:
+
+| Function | Purpose |
+| --- | --- |
+| `slide(subtitle: .., background: ..)` | two extra arguments: the line below the title, and content behind the slide (short for `config: config-page(background: ..)`) |
+| `dark-slide` | a content slide in dark colours |
+| `tblock`, `alert-block`, `example-block` | blocks with a title line |
+| `theorem`, `lemma`, `corollary`, `definition`, `example`, `proof` | blocks for mathematics |
+| `ribbon` | a band across the slide |
+| `color-box` | a framed box |
+| `side-image`, `background-pattern` | backgrounds |
+| `tueai`, `uni` | the colour palettes |
+
+## Coming from beamer
+
+The theme takes its look from the beamer theme, not its commands. This table
+maps the beamer theme to what you write in Typst.
 
 | beamer | Typst |
 | --- | --- |
@@ -137,6 +186,7 @@ back to its default font.
 | `\begin{frame}{Title}{Subtitle}` | `#slide(title: [Title], subtitle: [Subtitle])[...]`, or a heading `== Title` |
 | `\begin{frame}` without title | `#slide(title: none)[...]` |
 | `\begin{frame}[t]`, `[b]` | `#slide(align: top)[...]`, `bottom`; for all slides `tueai-theme.with(align: top)` |
+| `\vfill` | `#v(1fr)` |
 | `\begin{darkframe}` | `#dark-slide[...]`, optionally with `title:` and `subtitle:` |
 | `\begin{frame}[plain]` | `#empty-slide[...]` |
 | `\blackslide` | `#empty-slide(config: config-page(fill: black))[]` |
@@ -168,43 +218,7 @@ back to its default font.
 | `\note{..}` | `#speaker-note[..]` |
 | `\documentclass[handout]{beamer}` | `config-common(handout: true)` |
 
-## If you know Touying
-
-The theme follows the conventions of the themes that come with Touying, so a
-deck written for one of them works after changing the `#show:` line.
-
-- **Slides.** `slide`, `title-slide`, `new-section-slide`, `focus-slide`,
-  `outline-slide` and `empty-slide` have their usual names and arguments
-  (`config`, `repeat`, `setting`, `composer`, `align`). Headings make slides,
-  `---` continues one, `= Section` makes a section slide, and
-  `#show: appendix` works.
-- **Theme options.** `aspect-ratio`, `align`, `header`, `header-right`,
-  `footer` and `footer-right` as elsewhere, for example
-  `footer-right: context utils.slide-counter.display() + " / " + utils.last-slide-number`.
-- **Metadata.** `config-info` as usual; `logo` replaces the logo in the top
-  right corner of the title slide, and `short-author` is an addition for the
-  footline.
-- **Text.** `*strong*` is alert, heading numbering shows in the title bar and
-  on section slides, and `config-page(..)`, `config-common(..)` and the other
-  `config-*` functions apply per deck or per slide.
-
-Only what Touying has no name for is specific to this theme:
-
-| Function | Purpose |
-| --- | --- |
-| `slide(subtitle: .., background: ..)` | two extra arguments: the line below the title, and content behind the slide (short for `config: config-page(background: ..)`) |
-| `dark-slide` | a content slide in dark colours |
-| `tblock`, `alert-block`, `example-block` | blocks with a title line |
-| `theorem`, `lemma`, `corollary`, `definition`, `example`, `proof` | blocks for mathematics |
-| `ribbon` | a band across the slide |
-| `color-box` | a framed box |
-| `side-image`, `background-pattern` | backgrounds |
-| `tueai`, `uni` | the colour palettes |
-
-See the [Touying documentation](https://touying-typ.github.io) for
-animations, layouts and further options.
-
-### Speaker notes and pdfpc
+## Speaker notes and pdfpc
 
 `#speaker-note[..]` attaches notes to a slide. Touying collects them in the
 format of [pdfpc](https://pdfpc.github.io). Write the `.pdfpc` file next to
@@ -219,7 +233,7 @@ the `#show: tueai-theme` line. To show the notes next to each slide instead,
 for presenter tools that split the page, use
 `config-common(show-notes-on-second-screen: right)`.
 
-### Figures with tueplots
+## Figures with tueplots
 
 The slides are 160 mm by 90 mm with a text width of 396.85 pt, exactly as in
 beamer with `aspectratio=169` at 10 pt. A figure made with
@@ -252,12 +266,13 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
 - **Columns.** Touying puts a gap of 1 em between columns and keeps them
   inside the margins. beamer's `columns` have no gap and start 3.3 mm left of
   the margin, so text in columns sits slightly further right here.
-- **Vertical position.** Bodies are centred as in beamer, with the free space
-  split 2 : 3 above and below. `#v(1fr)` in the body takes a smaller share of
-  the free space than `\vfill` does in beamer; `#v(2fr)` matches it.
+- **Vertical position.** Bodies are centred exactly between the title bar
+  and the footline, as `align: horizon` does everywhere in Typst. beamer
+  places them a little higher (it splits the free space 2 : 3), so sparse
+  slides sit up to 5 mm lower here.
 - **Long titles.** A title of several lines keeps the same distance to the
-  top of the bar; beamer moves it up slightly. The title block of the title
-  slide is narrower than in beamer, so that long titles stay clear of the
+  top of the bar; beamer moves it up slightly. On the title slide the text
+  column is narrower than in beamer, so that long titles stay clear of the
   logo.
 - **Side images** are drawn behind the title bar and the footline. With
   `height: 100%` the title bar therefore covers the top of the image, where
