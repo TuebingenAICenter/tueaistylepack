@@ -19,7 +19,7 @@
 == A first slide
 
 - A level-two heading starts a slide.
-- #alert[Alerted text] is set in the accent colour, *strong text* in bold.
+- #alert[Alerted text] and *strong text* are set in the accent colour.
 
 #speaker-note[Notes for the presenter are not shown on the slide.]
 

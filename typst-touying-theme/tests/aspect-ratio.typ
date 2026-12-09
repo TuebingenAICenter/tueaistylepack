@@ -31,6 +31,6 @@
   composer: (1fr, 1fr),
 )[][Text next to the image.]
 
-#plain-slide(background: background-pattern("01A"))[]
+#empty-slide(background: background-pattern("01A"))[]
 
 #dark-slide[Dark.]

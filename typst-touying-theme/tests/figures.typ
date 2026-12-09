@@ -15,7 +15,7 @@
   #block(stroke: 0.2pt + tueai.accent, image("../example/figures/tueplots_example_narrow.pdf"))
 ]
 
-#plain-slide(background: image("../example/figures/floor_5.jpg", width: 100%, height: 100%, fit: "cover"))[
+#empty-slide(background: image("../example/figures/floor_5.jpg", width: 100%, height: 100%, fit: "cover"))[
   #color-box(title: [Full-bleed image])[An image as the background of a plain slide.]
 ]
 
@@ -35,6 +35,6 @@
   `fade: false, height: 100%`
 ]
 
-#plain-slide(background: background-pattern("03C"))[]
+#empty-slide(background: background-pattern("03C"))[]
 
-#black-slide()
+#empty-slide(config: config-page(fill: black))[]

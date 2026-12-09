@@ -71,7 +71,7 @@
 #slide(
   title: [Plots with `tueplots`],
   subtitle: [plots that fit the slide. Every time.
-    #srccite("https://tueplots.readthedocs.io")[pip install tueplots]],
+    #h(1fr) #link("https://tueplots.readthedocs.io")[pip install tueplots]],
 )[
   #align(center, image("figures/tueplots_example.pdf"))
 ]
@@ -162,9 +162,9 @@
 // You can use these background patterns from Franziska Schwarz's Graphic
 // Toolkit instead of a black slide to add breaks to your presentation. There
 // are nine patterns to choose from: "01A", "01B", "01C", "02A", ... "03C".
-#plain-slide(background: background-pattern("01B"))[]
+#empty-slide(background: background-pattern("01B"))[]
 
-#plain-slide(background: background-pattern("02B"))[
+#empty-slide(background: background-pattern("02B"))[
   #color-box(title: [Takeaway slides], fill: white)[
     #grid(
       columns: (1fr, 1fr),
@@ -198,4 +198,4 @@
   ]
 ]
 
-#black-slide()
+#empty-slide(config: config-page(fill: black))[]

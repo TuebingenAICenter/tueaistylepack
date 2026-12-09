@@ -4,14 +4,11 @@
 
 #show: tueai-theme.with(
   config-info(title: [Sections], author: [A. Author], date: [2026]),
-  config-common(new-section-slide-fn: new-section-slide),
 )
 
 #title-slide()
 
-== Outline <touying:hidden>
-
-#components.adaptive-columns(outline(title: none, indent: 1em))
+#outline-slide()
 
 = Introduction
 
@@ -42,3 +39,5 @@ A second slide under the same title, started with `---`.
 == Backup slide
 
 Backup.
+
+#focus-slide[A statement to focus on.]

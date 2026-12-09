@@ -138,15 +138,16 @@ back to its default font.
 | `\begin{frame}` without title | `#slide(title: none)[...]` |
 | `\begin{frame}[t]`, `[b]` | `#slide(align: top)[...]`, `bottom`; for all slides `tueai-theme.with(align: top)` |
 | `\begin{darkframe}` | `#dark-slide[...]`, optionally with `title:` and `subtitle:` |
-| `\begin{frame}[plain]` | `#plain-slide[...]` |
-| `\blackslide` | `#black-slide()` |
+| `\begin{frame}[plain]` | `#empty-slide[...]` |
+| `\blackslide` | `#empty-slide(config: config-page(fill: black))[]` |
 | `\begin{columns}\column{.6\textwidth}..` | `#slide(composer: (3fr, 2fr))[left][right]` |
-| `\section{..}` | `= Section`; without a section slide, as in beamer. Opt in with `config-common(new-section-slide-fn: new-section-slide)` |
-| `\tableofcontents` | `#components.adaptive-columns(outline(title: none, indent: 1em))` |
+| `\section{..}` | `= Section`; it makes a dark section slide, which beamer does not. Switch it off with `config-common(new-section-slide-fn: none)` |
+| `\tableofcontents` | `#outline-slide()` |
 | `itemize`, `enumerate`, `description` | `- item`, `+ item`, `/ term: text`, three levels |
-| `\alert{..}`, `\textbf{..}`, `\emph{..}` | `#alert[..]`, `*..*`, `_.._` |
+| `\alert{..}`, `\emph{..}` | `#alert[..]` or `*..*`, `_.._` |
+| `\textbf{..}` | `#text(weight: "regular")[..]`; see the note on bold below |
 | `\link{url}{text}`, `\href` | `#link("url")[text]` |
-| `\srccite{url}{text}` in a subtitle | `#srccite("url")[text]` |
+| `\srccite{url}{text}` in a subtitle | `#h(1fr) #link("url")[text]` |
 | `block`, `alertblock`, `exampleblock` | `#tblock(title: [..])[..]`, `#alert-block(..)`, `#example-block(..)` |
 | `theorem`, `lemma`, `corollary`, `definition`, `example`, `proof` | `#theorem[..]`, `#lemma[..]`, `#corollary[..]`, `#definition[..]`, `#example[..]`, `#proof[..]`; `name:` adds a name, `title:` replaces the word |
 | `\begin{ribbon}` | `#ribbon[..]` |
@@ -159,17 +160,49 @@ back to its default font.
 | `\WestGradPerson{file}{caption}`, `\EastGradPerson` | `side-image(image("file"), caption: [..])` |
 | `\WestGradImage[0]{file}` | `side-image(.., fade: false)` |
 | `\WestGradImageFullHeight`, `\EastGradImageFullHeight` | `side-image(.., height: 100%)` |
-| `\BackgroundPattern{1}` | `#plain-slide(background: background-pattern("01B"))[]`; the names are `"01A"`, `"01B"`, `"01C"`, `"02A"`, ... `"03C"` for beamer's 0 to 8 |
-| `\FullBackground{file}` | `#plain-slide(background: image("file", width: 100%, height: 100%, fit: "cover"))[]` |
+| `\BackgroundPattern{1}` | `#empty-slide(background: background-pattern("01B"))[]`; the names are `"01A"`, `"01B"`, `"01C"`, `"02A"`, ... `"03C"` for beamer's 0 to 8 |
+| `\FullBackground{file}` | `#empty-slide(background: image("file", width: 100%, height: 100%, fit: "cover"))[]` |
 | `\TueAITitleGraphic` | `image("theme/typst-touying-theme/assets/logos/TUEAI_Logo_hor-URL_RGB.svg")` |
 | `\color{TueAIaccent}`, `TUred!30` | `text(fill: tueai.accent)[..]`, `uni.red.lighten(70%)`; all colours of the beamer theme, including the extended palette, are in `tueai` and `uni` |
 | `\pause`, `\uncover<2->`, `\only<2>` | `#pause`, `#uncover("2-")[..]`, `#only("2")[..]`, `#alternatives[..][..]` |
 | `\note{..}` | `#speaker-note[..]` |
 | `\documentclass[handout]{beamer}` | `config-common(handout: true)` |
 
-Everything else is Touying and plain Typst; see the
-[Touying documentation](https://touying-typ.github.io) for animations, layouts
-and further options.
+## If you know Touying
+
+The theme follows the conventions of the themes that come with Touying, so a
+deck written for one of them works after changing the `#show:` line.
+
+- **Slides.** `slide`, `title-slide`, `new-section-slide`, `focus-slide`,
+  `outline-slide` and `empty-slide` have their usual names and arguments
+  (`config`, `repeat`, `setting`, `composer`, `align`). Headings make slides,
+  `---` continues one, `= Section` makes a section slide, and
+  `#show: appendix` works.
+- **Theme options.** `aspect-ratio`, `align`, `header`, `header-right`,
+  `footer` and `footer-right` as elsewhere, for example
+  `footer-right: context utils.slide-counter.display() + " / " + utils.last-slide-number`.
+- **Metadata.** `config-info` as usual; `logo` replaces the logo in the top
+  right corner of the title slide, and `short-author` is an addition for the
+  footline.
+- **Text.** `*strong*` is alert, heading numbering shows in the title bar and
+  on section slides, and `config-page(..)`, `config-common(..)` and the other
+  `config-*` functions apply per deck or per slide.
+
+Only what Touying has no name for is specific to this theme:
+
+| Function | Purpose |
+| --- | --- |
+| `slide(subtitle: .., background: ..)` | two extra arguments: the line below the title, and content behind the slide (short for `config: config-page(background: ..)`) |
+| `dark-slide` | a content slide in dark colours |
+| `tblock`, `alert-block`, `example-block` | blocks with a title line |
+| `theorem`, `lemma`, `corollary`, `definition`, `example`, `proof` | blocks for mathematics |
+| `ribbon` | a band across the slide |
+| `color-box` | a framed box |
+| `side-image`, `background-pattern` | backgrounds |
+| `tueai`, `uni` | the colour palettes |
+
+See the [Touying documentation](https://touying-typ.github.io) for
+animations, layouts and further options.
 
 ### Speaker notes and pdfpc
 
@@ -209,9 +242,13 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
 - **Tables.** Tables have horizontal rules between all rows by default. In
   LaTeX every rule is an explicit `\hline`. Use `stroke: none` and
   `table.hline()` for the same control.
-- **Bold.** `*bold*` is bold and `#alert[..]` is the accent colour, as in
-  beamer. In other Touying themes `*bold*` means alert; set
-  `config-common(show-strong-with-alert: true)` for that behaviour.
+- **Bold.** As in all Touying themes, `*strong*` is alert, set in the accent
+  colour. For beamer's distinction between `\textbf` and `\alert`, set
+  `config-common(show-strong-with-alert: false)`: `*strong*` is then Roboto
+  Condensed Regular, the bold face of the theme.
+- **Section slides.** A level-one heading makes a dark section slide, as in
+  other Touying themes. The beamer theme has none.
+- **Focus slides** are an addition; they do not count as slides.
 - **Columns.** Touying puts a gap of 1 em between columns and keeps them
   inside the margins. beamer's `columns` have no gap and start 3.3 mm left of
   the margin, so text in columns sits slightly further right here.
@@ -231,8 +268,7 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
 - **Code.** Code is highlighted by Typst's syntax definitions with the colours
   of the beamer theme. The words that beamer's listings style emphasises
   individually (`grad`, `vmap`, `cholesky`, ...) are not treated specially.
-- **Section slides** and the six aspect ratios are additions; the beamer
-  theme has no section slide.
+- **Aspect ratios** other than 16:9 and 4:3 use beamer's page sizes.
 
 ## Files
 
