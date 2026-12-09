@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compiles the example, the template and all test decks, and fails if Typst
-# reports an error or a warning. Run it from the `typst-theme` directory:
+# reports an error or a warning. Run it from the `typst-touying-theme` directory:
 #
 #   sh tests/run.sh [--font-path <dir>]
 #

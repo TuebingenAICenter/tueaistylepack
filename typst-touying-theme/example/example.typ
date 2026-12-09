@@ -1,7 +1,7 @@
 // Example presentation of the Tübingen AI Center theme for Typst.
 // It follows `beamer-theme/example/example.tex` slide by slide.
 //
-// Compile from the `typst-theme` directory with
+// Compile from the `typst-touying-theme` directory with
 //   typst compile --root . example/example.typ
 
 #import "@preview/touying:0.8.0": *

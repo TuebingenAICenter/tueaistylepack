@@ -42,7 +42,7 @@ git submodule add https://github.com/TuebingenAICenter/tueaistylepack.git theme
 
 ```typst
 #import "@preview/touying:0.8.0": *
-#import "theme/typst-theme/lib.typ": *
+#import "theme/typst-touying-theme/lib.typ": *
 
 #show: tueai-theme.with(
   aspect-ratio: "16-9",
@@ -82,7 +82,7 @@ can then be imported from any project as `@local/touying-tueai:0.1.0`, and
 ```sh
 # macOS; on Linux the directory is ~/.local/share/typst/packages/local
 mkdir -p ~/Library/Application\ Support/typst/packages/local/touying-tueai
-ln -s "$PWD/typst-theme" ~/Library/Application\ Support/typst/packages/local/touying-tueai/0.1.0
+ln -s "$PWD/typst-touying-theme" ~/Library/Application\ Support/typst/packages/local/touying-tueai/0.1.0
 
 typst init @local/touying-tueai:0.1.0 my-talk
 ```
@@ -161,7 +161,7 @@ back to its default font.
 | `\WestGradImageFullHeight`, `\EastGradImageFullHeight` | `side-image(.., height: 100%)` |
 | `\BackgroundPattern{1}` | `#plain-slide(background: background-pattern("01B"))[]`; the names are `"01A"`, `"01B"`, `"01C"`, `"02A"`, ... `"03C"` for beamer's 0 to 8 |
 | `\FullBackground{file}` | `#plain-slide(background: image("file", width: 100%, height: 100%, fit: "cover"))[]` |
-| `\TueAITitleGraphic` | `image("theme/typst-theme/assets/logos/TUEAI_Logo_hor-URL_RGB.svg")` |
+| `\TueAITitleGraphic` | `image("theme/typst-touying-theme/assets/logos/TUEAI_Logo_hor-URL_RGB.svg")` |
 | `\color{TueAIaccent}`, `TUred!30` | `text(fill: tueai.accent)[..]`, `uni.red.lighten(70%)`; all colours of the beamer theme, including the extended palette, are in `tueai` and `uni` |
 | `\pause`, `\uncover<2->`, `\only<2>` | `#pause`, `#uncover("2-")[..]`, `#only("2")[..]`, `#alternatives[..][..]` |
 | `\note{..}` | `#speaker-note[..]` |
@@ -237,7 +237,7 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
 ## Files
 
 ```
-typst-theme/
+typst-touying-theme/
 ├── lib.typ          the theme: slides, blocks, ribbons, images
 ├── colors.typ       the colour palettes `tueai` and `uni`
 ├── tueai.tmTheme    syntax colours for code
