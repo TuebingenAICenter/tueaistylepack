@@ -281,8 +281,8 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
   slides sit up to 5 mm lower here.
 - **Long titles.** A title of several lines keeps the same distance to the
   top of the bar; beamer moves it up slightly. On the title slide the text
-  column is narrower than in beamer, so that long titles stay clear of the
-  logo.
+  column ends at the logo, in every aspect ratio, so long titles stay clear
+  of it; in beamer they run into it.
 - **Side images** are drawn behind the title bar and the footline. With
   `height: 100%` the title bar therefore covers the top of the image, where
   beamer draws the image over the bar.

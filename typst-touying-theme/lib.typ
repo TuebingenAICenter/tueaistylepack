@@ -397,7 +397,7 @@
   )
   let self = utils.merge-dicts(self, (info: args.named()), config)
   let (info, colors) = (self.info, self.colors)
-  let (width, _) = utils.get-page-dimensions(self)
+  let (width, height) = utils.get-page-dimensions(self)
   let node-sep = 10 * _pt / 3 // inner sep of a TikZ node
   // One entry of the title block, in the title font at a LaTeX font size.
   let entry(name, sep, body, ..args) = {
@@ -415,10 +415,11 @@
     self,
     align: center + horizon,
     footline: false,
-    // The text is centred a tenth of the page width right of the middle,
-    // between the logo on the left and the right margin. It is narrower than
-    // in beamer, so that long titles stay clear of the logo.
-    page: (margin: (left: 0.31 * width, right: 0.11 * width, top: 0pt, bottom: 0pt)),
+    // The text stands between the logo on the left, whose shapes reach
+    // 51.3 % of the page height into the page, and the right margin. On a
+    // 16:9 page its centre is a tenth of the page width right of the middle,
+    // as in beamer.
+    page: (margin: (left: 0.513 * height + 9.7pt, right: 0.11 * width, top: 0pt, bottom: 0pt)),
     background: {
       place(left + horizon, dx: -3mm + node-sep, pdf.artifact(image(
         "assets/logos/Logo_rotated_color.svg",
@@ -514,8 +515,9 @@
 /// A slide with the table of contents.
 ///
 /// - title (content): Title of the slide.
-/// - args (arguments): Arguments for `outline`, such as `depth: 1`.
-#let outline-slide(config: (:), title: utils.i18n-outline-title, ..args) = touying-slide-wrapper(self => _slide(
+/// - level (int, auto): Deepest heading level to list; `auto` lists all.
+/// - args (arguments): Further arguments for `outline`.
+#let outline-slide(config: (:), title: utils.i18n-outline-title, level: auto, ..args) = touying-slide-wrapper(self => _slide(
   self,
   title: title,
   config: config,
@@ -524,7 +526,12 @@
       // A heading of its own, so that the notes and the bookmarks of the PDF
       // do not show the heading of the previous slide.
       place(hide(heading(level: self.slide-level, numbering: none, outlined: false, title)))
-      components.adaptive-columns(outline(title: none, indent: 1em, ..args))
+      components.adaptive-columns(outline(
+        title: none,
+        indent: 1em,
+        ..if level != auto { (depth: level) },
+        ..args,
+      ))
     },
   ),
 ))
@@ -785,8 +792,8 @@
 
   // Quotations in the title font.
   show quote.where(block: true): set text(font: _title-font, weight: "medium")
-  // Block quotes are laid out with `pad`; this widens their indent.
-  show quote.where(block: true): set pad(x: _list-indent)
+  // Typst indents block quotes by 1em; the theme indents them like lists.
+  show quote.where(block: true): it => pad(x: _list-indent - 1em, it)
 
   // Tables: yellow horizontal rules (\arrayrulecolor in beamer).
   set table(stroke: (x: none, y: 0.4 * _pt + tueai.brightyellow), inset: (x: 6 * _pt, y: 1pt))
@@ -800,38 +807,30 @@
   set footnote.entry(separator: line(length: 2in, stroke: 0.4 * _pt), gap: 2pt)
   show footnote.entry: set text(.._font("footnotesize"))
 
-  // Code blocks with line numbers (\pythonblock in beamer).
+  // Code blocks with line numbers (\pythonblock in beamer): a grey box in a
+  // dark frame whose left side is a band for the numbers.
   set raw(theme: "tueai.tmTheme")
-  show raw.where(block: true): it => block(
-    width: 100%,
-    fill: tueai.darkblue,
-    inset: 0.3mm,
-    breakable: false,
-    {
-      set text(size: 0.9 * 7 * _pt, top-edge: 0.7 * 8 * _pt, bottom-edge: -0.3 * 8 * _pt)
-      grid(
-        columns: (10pt - 0.3mm, 1fr),
-        inset: (x, y) => (
-          left: if x == 0 { 0pt } else { 5.7pt },
-          right: if x == 0 { 2.3pt } else { 5.7pt },
-          top: if y == 0 { 3.2pt } else { 0pt },
-          bottom: if y == it.lines.len() - 1 { 3.2pt } else { 0pt },
-        ),
-        fill: (x, _) => if x == 1 { tueai.gray },
-        // A hairline in the fill colour closes the seams between the rows.
-        stroke: (x, _) => if x == 1 { 0.3pt + tueai.gray },
-        align: (right, left),
-        ..it
-          .lines
-          .map(line => (
-            // Line numbers are decoration: they stay out of copied text.
-            pdf.artifact(text(.._body-font, size: 5 * _pt, fill: tueai.brightyellow, str(line.number))),
-            line,
-          ))
-          .flatten(),
-      )
-    },
-  )
+  show raw.where(block: true): it => {
+    let (band, frame, pad) = (10pt, 0.3mm, 5.7pt)
+    set text(size: 0.9 * 7 * _pt, top-edge: 0.7 * 8 * _pt, bottom-edge: -0.3 * 8 * _pt)
+    // Each line starts with its number, set flush right in the band. The
+    // box takes no room in the line, so the code wraps as without numbers.
+    // Numbers are decoration: they stay out of copied text.
+    show raw.line: line => {
+      let number = text(.._body-font, size: 5 * _pt, fill: tueai.brightyellow, str(line.number))
+      box(width: 0pt, align(right, box(pdf.artifact(number) + h(pad + 2.3pt))))
+      // No line break between the number and the code.
+      sym.wj
+      line.body
+    }
+    block(
+      width: 100%,
+      fill: tueai.darkblue,
+      inset: (left: band, rest: frame),
+      breakable: false,
+      block(width: 100%, fill: tueai.gray, inset: (x: pad, y: 3.2pt), it),
+    )
+  }
 
   body
 }
