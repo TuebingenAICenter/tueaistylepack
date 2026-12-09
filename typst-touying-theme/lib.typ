@@ -831,8 +831,24 @@
   show <tueai-ribbon>: set text(fill: self.colors.secondary)
   show <tueai-ribbon>: set enum(numbering: _enum-numbering(self.colors.secondary))
 
-  // Displayed equations.
+  // Formulas. As in beamer, Latin letters are set in the text font, upright
+  // or italic as the formula asks, and everything else (digits, Greek,
+  // operators, symbols) comes from the maths font. The text font has no
+  // glyphs for the italic letters of Unicode maths, so single letters are
+  // set as italic text instead. This also reaches letters that a formula
+  // asks to be upright or bold, such as the d of `dif`.
   show math.equation.where(block: true): set block(spacing: 7.5pt)
+  show math.equation: it => {
+    if not self.store.math-letters { return it }
+    // Typst sets formulas at a weight of its own; the letters keep the
+    // weight of the text.
+    set text(
+      .._body-font,
+      font: ((name: _body-font.font, covers: regex("[A-Za-z]")), "New Computer Modern Math"),
+    )
+    show regex("^[A-Za-z]$"): letter => math.upright(text(style: "italic", letter))
+    it
+  }
 
   // Quotations in the title font.
   show quote.where(block: true): set text(font: _title-font, weight: "medium")
@@ -930,6 +946,9 @@
 ///   short title, the author and the date.
 /// - footer-right (content, function): Text on the page tab; by default the
 ///   slide number.
+/// - math-letters (bool): Whether Latin letters in formulas are set in the
+///   text font, as in beamer. Switch it off to set formulas entirely in a
+///   maths font, your own or Typst's default.
 /// - args (arguments): Touying configuration, such as `config-info(..)` and
 ///   `config-common(handout: true)`.
 #let tueai-theme(
@@ -939,6 +958,7 @@
   header-right: auto,
   footer: _footer,
   footer-right: context utils.slide-counter.display(),
+  math-letters: true,
   ..args,
   body,
 ) = {
@@ -976,6 +996,7 @@
       header-right: header-right,
       footer: footer,
       footer-right: footer-right,
+      math-letters: math-letters,
     ),
     ..args,
   )

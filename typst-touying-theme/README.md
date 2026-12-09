@@ -174,6 +174,8 @@ applies. One thing differs on purpose: the page is 160 mm by 90 mm with
   a second page, and `setting`, `#place(top)` and fractional lengths such as
   `#v(1fr)` or `utils.fit-to-height(1fr)` only ever see the area below it.
   Blocks and code blocks break across pages like any Typst block.
+- **Formulas** look as in beamer: letters in the text font, symbols in
+  Computer Modern. `math-letters: false` switches that off.
 - **Text.** `*strong*` is alert; heading numbering shows in the title bar and
   on section slides. Line spacing comes from the height of the text lines
   (`top-edge` and `bottom-edge` of `text`), with a paragraph leading of zero,
@@ -270,9 +272,13 @@ without a size, and one made with `rel_width=0.4` fills a column of 40 %:
 
 ## Known differences from the beamer theme
 
-- **Maths.** Formulas are set in New Computer Modern Math, the default of
-  Typst. beamer sets the letters in formulas in the text font. To use another
-  OpenType maths font: `#show math.equation: set text(font: "Fira Math")`.
+- **Maths.** As in beamer, Latin letters in formulas are set in the text
+  font and everything else (digits, Greek, operators, symbols) in Computer
+  Modern. Two details differ: single upright letters come out italic, so the
+  d of `dif` is italic, and `bold(..)` uses the bold of the maths font, not
+  of the text font. `tueai-theme.with(math-letters: false)` sets formulas
+  entirely in the maths font; with it, another OpenType maths font can be
+  chosen with `#show math.equation: set text(font: "Fira Math")`.
 - **Paragraphs.** Paragraphs are 3 pt apart, the same distance as list items.
   In beamer they are not separated at all.
 - **Links.** All links are in the accent colour and underlined, like

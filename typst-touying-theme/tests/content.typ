@@ -102,3 +102,16 @@
     + two
   ]
 ]
+
+#slide(title: [Formulas])[
+  Inline $x_i + f(X)$, $a^2 + b^2 = c^2$, vectors $bold(v)$ and $vec(a, b)$, sets $RR^n$, text $"if" x > 0$ and functions $sin(x) + log n$.
+
+  $ p(D | mu, k) = integral cal(N)(D; f(X), sigma^2 I) dot cal(G P)(f | mu, k) dif f = sum_(i=1)^n alpha_i e^(i pi) / sqrt(x y) $ <eq>
+
+  #set math.equation(numbering: "(1)")
+  $ nabla dot bold(E) = rho / epsilon_0 $
+
+  #pause
+
+  $ A x = lambda x pause quad => quad det(A - lambda I) = 0 $
+]
