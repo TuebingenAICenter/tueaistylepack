@@ -1,5 +1,6 @@
 // Example presentation of the Tübingen AI Center theme for Typst.
-// It follows `beamer-theme/example/example.tex` slide by slide.
+// It follows `beamer-theme/example/example.tex`, without its slide of the
+// three block colours.
 //
 // Compile from the `typst-touying-theme` directory with
 //   typst compile --root . example/example.typ
@@ -87,20 +88,6 @@
   By the way, this is a python code block.
 ][
   #align(center, image("figures/tueplots_example_narrow.pdf"))
-]
-
-#slide(title: [Block Environments], subtitle: [in different styles])[
-  #tblock(title: [Block])[
-    A #alert[regular] block.
-  ]
-
-  #alert-block(title: [Alerted Block])[
-    An #alert[alerted] block.
-  ]
-
-  #example-block(title: [Example Block])[
-    An #alert[example] block.
-  ]
 ]
 
 #slide(
