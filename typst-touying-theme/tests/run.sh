@@ -4,22 +4,31 @@
 #
 #   sh tests/run.sh [--font-path <dir>]
 #
-# Extra arguments are passed on to `typst`. The PDFs go to `tests/out`.
+# The fonts of the theme have to be installed, or their folder passed with
+# `--font-path`. Extra arguments are passed on to `typst`. The PDFs go to
+# `tests/out`.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p tests/out
 status=0
 
-run() {
+# Runs a command; it passes if it succeeds and prints nothing.
+check() {
   name=$1
   shift
-  if output=$(typst "$@" 2>&1) && [ -z "$output" ]; then
+  if output=$("$@" 2>&1) && [ -z "$output" ]; then
     echo "ok    $name"
   else
     echo "FAIL  $name"
     echo "$output"
     status=1
   fi
+}
+
+run() {
+  name=$1
+  shift
+  check "$name" typst "$@"
 }
 
 deck() {
@@ -42,12 +51,13 @@ deck notes-second-screen tests/notes.typ --input notes=right "$@"
 # The theme must not break the tagging of the PDF.
 deck accessibility-ua-1 tests/accessibility.typ --pdf-standard ua-1 "$@"
 
-# The template imports the theme as a local package; resolve it from here.
-packages=$(mktemp -d)
-mkdir -p "$packages/local/touying-tueai"
-ln -s "$PWD" "$packages/local/touying-tueai/0.1.0"
-run template compile --package-path "$packages" template/main.typ tests/out/template.pdf "$@"
-rm -rf "$packages"
+# The setup script, with a throwaway package directory, and a talk started
+# from the template the way the README describes.
+sandbox=$(mktemp -d)
+check setup sh -c 'sh setup.sh --package-dir "$1/packages" >/dev/null' sh "$sandbox"
+check init sh -c 'typst init --package-path "$1/packages" @local/touying-tueai "$1/talk" >/dev/null 2>&1' sh "$sandbox"
+run template compile --package-path "$sandbox/packages" "$sandbox/talk/main.typ" tests/out/template.pdf "$@"
+rm -rf "$sandbox"
 
 # Speaker notes in the format of pdfpc.
 if typst eval --root . --in tests/notes.typ 'query(<pdfpc-file>).first().value' "$@" \

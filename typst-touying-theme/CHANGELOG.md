@@ -14,4 +14,5 @@ Touying 0.8.0 (Typst 0.15 or newer).
   quotations, figures and footnotes.
 - Side images with fade and caption, the nine background patterns.
 - Aspect ratios 16:9, 16:10, 14:9, 3:2, 4:3 and 5:4 in beamer's page sizes.
+- `setup.sh`, which links the theme as a local package for `typst init`.
 - Example deck, starter template and test decks.

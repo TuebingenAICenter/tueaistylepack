@@ -18,31 +18,42 @@ The same rules apply as for the rest of the style pack: the logos are
 "all rights reserved", for use by faculty, employees and students of the
 AI Center.
 
-## Requirements
+## Setup
 
-- Typst 0.15 or newer (`typst --version`). Touying 0.8.0, which the theme
-  uses, does not run on older versions. Typst downloads Touying by itself on
-  the first compile.
-- The fonts of the theme, see [Fonts](#fonts).
-- Git LFS, as for the beamer theme, for the example PDF and its figures. The
-  theme itself (`lib.typ`, `colors.typ`, the logos and patterns) is in plain
-  Git.
+You need three things:
 
-## Quick start
+1. [Typst](https://typst.app) 0.15 or newer.
+2. The fonts of the theme, which are not part of the repository: Roboto
+   Condensed, Plus Jakarta Sans and Roboto Mono, all free under the SIL Open
+   Font License.
+3. The style pack itself.
 
-The theme is used straight from this repository, in the same way as the LaTeX
-themes: add the style pack as a submodule and import the theme by its path.
+On macOS with Homebrew:
 
 ```sh
-mkdir my-talk && cd my-talk && git init
-git submodule add https://github.com/TuebingenAICenter/tueaistylepack.git theme
+brew install typst
+brew install --cask font-roboto-condensed font-roboto-mono font-plus-jakarta-sans
+git clone https://github.com/TuebingenAICenter/tueaistylepack.git
+sh tueaistylepack/typst-touying-theme/setup.sh
 ```
 
-`talk.typ`:
+On other systems, install Typst and the fonts (see [Fonts](#fonts)), clone
+the repository and run the script. `setup.sh` links the theme as the local
+Typst package `@local/touying-tueai`, on macOS and Linux, and tells you if
+Typst is too old or a font is missing.
+
+After that a new talk is two commands away, from any folder:
+
+```sh
+typst init @local/touying-tueai my-talk
+cd my-talk && typst watch main.typ
+```
+
+`typst init` copies the starter from [`template`](template), which begins
 
 ```typst
 #import "@preview/touying:0.8.0": *
-#import "theme/typst-touying-theme/lib.typ": *
+#import "@local/touying-tueai:0.1.0": *
 
 #show: tueai-theme.with(
   aspect-ratio: "16-9",
@@ -63,71 +74,64 @@ git submodule add https://github.com/TuebingenAICenter/tueaistylepack.git theme
 
 - A level-two heading starts a slide.
 - #alert[Alerted text] is set in the accent colour.
+```
 
-#slide(title: [A second slide], subtitle: [with a subtitle])[
-  #tblock(title: [A block])[Some text.]
-]
+Typst downloads Touying by itself on the first compile. Editors with Typst
+support, such as VS Code with Tinymist, find the package and the fonts in the
+same way. Update the theme with `git pull`; run the script again only after
+moving the repository. `sh setup.sh --uninstall` removes the link.
+
+Git LFS is only needed for the example PDF and its figures; the theme and
+its logos are in plain Git.
+
+### Without the setup script
+
+The theme can also be used straight from the repository, for instance as a
+submodule of the talk, like the LaTeX themes. Import it by its path:
+
+```sh
+git submodule add https://github.com/TuebingenAICenter/tueaistylepack.git theme
+```
+
+```typst
+#import "@preview/touying:0.8.0": *
+#import "theme/typst-touying-theme/lib.typ": *
 ```
 
 ```sh
-typst compile talk.typ      # or: typst watch talk.typ
+typst compile talk.typ
 ```
 
-### As a local package
-
-Alternatively, link the theme into Typst's local package directory once. It
-can then be imported from any project as `@local/touying-tueai:0.1.0`, and
-`typst init` creates a new talk from the starter in [`template`](template).
-
-```sh
-# macOS; on Linux the directory is ~/.local/share/typst/packages/local
-mkdir -p ~/Library/Application\ Support/typst/packages/local/touying-tueai
-ln -s "$PWD/typst-touying-theme" ~/Library/Application\ Support/typst/packages/local/touying-tueai/0.1.0
-
-typst init @local/touying-tueai:0.1.0 my-talk
-```
+This is also the way on Windows and in the web app at typst.app: clone or
+upload the `typst-touying-theme` folder into the project. In the web app,
+upload the font files into the project as well.
 
 ## Fonts
 
-As in the beamer theme, the fonts are not part of the repository and have to
-be installed:
+The theme uses
 [Roboto Condensed](https://fonts.google.com/specimen/Roboto+Condensed) (Light
 for text, Regular for bold, with italics),
 [Plus Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans)
-(title slide and quotations) and
-[Roboto Mono](https://fonts.google.com/specimen/Roboto+Mono) (code). All three
-are free, under the SIL Open Font License.
+(title slide, section slides, quotations) and
+[Roboto Mono](https://fonts.google.com/specimen/Roboto+Mono) (code). As in
+the beamer theme, they have to be installed; they are not in the repository.
 
-On macOS the least effort is Homebrew. One command installs all three for
-the current user, and Typst finds them without further options:
+- **macOS:** `brew install --cask font-roboto-condensed font-roboto-mono font-plus-jakarta-sans`
+  installs all three for the current user.
+- **Other systems:** download the families from Google Fonts with the links
+  above and install the files.
+- **Without installing:** put the `.ttf` files in a folder and pass it to
+  Typst: `typst compile --font-path fonts talk.typ`.
 
-```sh
-brew install --cask font-roboto-condensed font-roboto-mono font-plus-jakarta-sans
-```
+Check the result with `typst fonts`: it should list `Plus Jakarta Sans`,
+`Roboto` and `Roboto Mono`. Typst removes "Condensed" from family names, so
+Roboto Condensed appears as `Roboto`, and the theme asks for `Roboto` at a
+condensed stretch.
 
-This installs the variable versions of the fonts, which Typst supports from
-version 0.15 on. Check the result with `typst fonts | grep -E "Roboto|Jakarta"`:
-it should list `Plus Jakarta Sans`, `Roboto` and `Roboto Mono`.
-
-Otherwise download the families from Google Fonts and install them, or put
-the `.ttf` files in a folder next to the talk and pass it to Typst:
-
-```sh
-typst compile --font-path fonts talk.typ
-```
-
-Two things are worth knowing:
-
-- Typst removes "Condensed" from family names. It lists Roboto Condensed as
-  the family `Roboto` (check with `typst fonts --variants`), and the theme
-  asks for `Roboto` at a stretch of 75 %. The static files of Google's
-  "Roboto Condensed" download report a stretch of 100 %; the condensed files
-  in Google's "Roboto" download report 75 %. Both work.
-- If the regular (wide) Roboto is installed as well, Typst may pick it instead
-  of the "Roboto Condensed" files, because both then are `Roboto` at 100 %.
-  The text is then visibly wider than in the example. Use
-  `--font-path fonts --ignore-system-fonts` in that case, or install the
-  condensed files from the "Roboto" download.
+One thing to watch: if a regular (wide) Roboto is installed as well, both
+count as `Roboto` and Typst may pick the wide one; the text is then visibly
+wider than in the example. In that case keep the condensed files in a folder
+and compile with `--font-path fonts --ignore-system-fonts`.
 
 If a font is missing, Typst prints `warning: unknown font family` and falls
 back to its default font.
@@ -300,6 +304,7 @@ typst-touying-theme/
 ├── assets/          logos and background patterns (SVG)
 ├── docs/            the comparison image above
 ├── example/         the example deck and its rendered PDF
+├── setup.sh         links the theme as a local package
 ├── template/        starter for `typst init`
 ├── tests/           decks for edge cases; `sh tests/run.sh` compiles them all
 └── typst.toml       package manifest
