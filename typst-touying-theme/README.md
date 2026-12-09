@@ -98,11 +98,16 @@ for text, Regular for bold, with italics),
 [Roboto Mono](https://fonts.google.com/specimen/Roboto+Mono) (code). All three
 are free, under the SIL Open Font License.
 
-On macOS with Homebrew:
+On macOS the least effort is Homebrew. One command installs all three for
+the current user, and Typst finds them without further options:
 
 ```sh
 brew install --cask font-roboto-condensed font-roboto-mono font-plus-jakarta-sans
 ```
+
+This installs the variable versions of the fonts, which Typst supports from
+version 0.15 on. Check the result with `typst fonts | grep -E "Roboto|Jakarta"`:
+it should list `Plus Jakarta Sans`, `Roboto` and `Roboto Mono`.
 
 Otherwise download the families from Google Fonts and install them, or put
 the `.ttf` files in a folder next to the talk and pass it to Typst:
