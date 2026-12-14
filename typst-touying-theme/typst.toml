@@ -1,0 +1,20 @@
+# Manifest for use as a local package (see the README). The package is not on
+# Typst Universe: the logos in `assets` are "all rights reserved", and the
+# template imports the theme from the `@local` namespace.
+[package]
+name = "touying-tueai"
+version = "0.1.0"
+entrypoint = "lib.typ"
+compiler = "0.15.0"
+authors = ["Tübingen AI Center"]
+license = "MIT"
+description = "Slides in the style of the Tübingen AI Center, a Touying port of its beamer theme"
+repository = "https://github.com/TuebingenAICenter/tueaistylepack"
+keywords = ["presentation", "slides", "touying", "beamer", "tuebingen"]
+categories = ["presentation"]
+exclude = ["docs", "example", "tests"]
+
+[template]
+path = "template"
+entrypoint = "main.typ"
+thumbnail = "thumbnail.png"
