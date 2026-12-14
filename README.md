@@ -6,8 +6,16 @@ This repository contains templates for documents under the branding of the Tübi
 The pack currently contains the following LaTeX assets:
 * a template for beamer slides, with various macros, available in the `beamer-theme` directory
 * a template for Master's and Bachelor's theses that follows the content guidelines of the Tübingen CS department, available in the `thesis-template` directory. 
+
+It also contains a [Slidev](https://sli.dev) theme that renders like the beamer template, for slides that are written in Markdown, can contain interactive figures, and can be shared as a web page, a single HTML file or a PDF. It is available in the [`slidev-theme`](slidev-theme) directory, which has its own instructions. The fonts bundled with that theme are licensed under the SIL Open Font License.
+
+For slides written in [Typst](https://typst.app), there is a theme built on [Touying](https://touying-typ.github.io) that also renders like the beamer template, with the same page size, fonts and spacing, so that `tueplots` figures made for beamer fit unchanged. It supports overlays, speaker notes with export for pdfpc, and handouts. It is available in the [`typst-touying-theme`](typst-touying-theme) directory, which has its own instructions; a setup script makes the theme available to `typst init`. It needs the same fonts as the beamer theme.
  
 These documents have matching style sheets in the [`tueplots`](https://tueplots.readthedocs.io/) python library, which can be used to generate plots that match the style of the documents.
+
+### Reference
+The color scheme, the Tübingen AI Logo, and various other design assets were developed by [Franziska Schwarz](https://www.franziska-schwarz.de). Her style guide can be found in `Design-Manual.pdf` (which is included "all rights reserved", for reference only). The templates contained herein are using her Graphical Toolbox, color scheme, and logo, but the templates are not themselves developed by Franziska Schwarz. If you are affiliated with the AI Center and would like to suggest changes that bring the template closer to her style, please feel invited to do so via a PR. 
+
 
 ## Installation
 
@@ -60,14 +68,24 @@ and that that `icml_2026/` is the working directory (otherwise, execute `cd icml
     If you work with Visual Studio Code, adding
     ```TeX
     %!LW recipe=latexmk (latexmkrc)
+    ```
     as the first line in `icml_2026/slides.tex` will ensure that LaTeX Workshop compiles the document using the information provided in `icml_2026/latexmkrc`.
 
 ## Fonts
 
 The theme uses the [Roboto](https://fonts.google.com/specimen/Roboto) and [+Jakarta Sans](https://fonts.google.com/specimen/Plus+Jakarta+Sans) Families (Light, Regular, Medium, etc.). The latter is an open replacement for the Circular font family used in the Tübingen AI Center's corporate design, and can be downloaded for free from [Google Fonts](https://fonts.google.com/) via the links above.
 
+
+## Typst
+
+In addition to latex, this repository also contains a thesis template in typst. 
+With typst installed, run \
+``` $typst watch thesis-template/thesis_typ.typ --root .. --font-path thesis-template/tuebingen_cs_thesis_typ/fonts``` \
+to compile the template.
+
+
 ## Contributors
 
-This repo is maintained by Philipp Hennig, who also wrote the thesis template. The beamer template is based on an earlier template built by Philipp Hennig and Marvin Pförtner. We are grateful to Peter Nicholas Krämer for maintaining `tueplots`, including the hooks in there for this style pack.
+This repo is maintained by Philipp Hennig, who also wrote the thesis template. The beamer template is based on an earlier template built by Philipp Hennig and Marvin Pförtner. We are grateful to Peter Nicholas Krämer for maintaining `tueplots`, including the hooks in there for this style pack. Bileam Scheuvens and Luis Gindorf created the created the typst version of the template.
 
-The color scheme, the Tübingen AI Logo, and various other design assets were developed by [Franziska Schwarz](https://www.franziska-schwarz.de). 
+If you would like to contribute, please feel invited to file a PR or an issue. We would be particularly grateful for great templates for PhD theses and posters.
